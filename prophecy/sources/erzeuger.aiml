@@ -34,6 +34,18 @@
       - [grund,      string, "", { access: public }]
       - [letzter_seed, i64, -1, { access: public }]
       - [versuche,   i32, 0, { access: public }]
+      # Der LETZTE verworfene Vorschlag als Text -- damit ein "kein gueltiger
+      # Vorschlag in 16 Versuchen" im Log sagt, WAS das Modell vorschlug und
+      # warum die Regel ablehnte (`grund`), statt nur "nichts".
+      - [verworfen,  string, "", { access: public }]
+      # Grammatik im Ertrag einer Entdeckung: auf jeden Stoff folgt GENAU
+      # eine Menge (x1..x9).  0 = nicht im Ertrag, 1 = Stoff oder naechste
+      # Marke erwartet, 2 = Menge erwartet.  menge_bit[tid] == 1 heisst: das
+      # Token ist eine Menge.  Gemessen 01.12.2026 (RPC-Gate): ohne diese
+      # Fuehrung schrieb das Modell vier Stoffe ohne Menge oder eine Menge
+      # ohne Stoff, und die Regel verwarf zwoelf von zwoelf Welt-Funden.
+      - [ert_modus,  i32, 0]
+      - [menge_bit,  list<i32>]
       # Je Aufgabe die PRIORITAETSREIHENFOLGE ihres eigenen Korpus.  Der
       # Entdeckungskorpus loest `frontier`/`echoing` ueber zone:/weather:
       # auf, die Itemliste kennt diese Bereiche nicht -- mit der falschen
@@ -167,6 +179,20 @@
             - call: [<.maske_dazu, "<a:rezept>", "<tool>",  p_rez, "recipe", 6]
             - set: [<.out_typ, { call: [<.fge.feld_paare, p_rez, "recipe", 3, 7] }]
             - call: [log.info, "rezept: ${<.out_typ.len} Ausgabenamen mit fester Art"]
+            # Entdeckung: Feld 3 = Fundart.  Hinter dem Abschnitt steht eine
+            # Regel ("ist keine Fundart"), also bekommt er eine Maske --
+            # gemessen 01.12.2026 im RPC-Gate: ohne sie zog das Modell in zwoelf
+            # von zwoelf Saaten Stoffnamen (`strawberry`, `yeast`) als Fundart,
+            # und jeder Welt-Fund wurde nach 16 Versuchen verworfen.
+            - if: { condition: { gt: [<.prio_entd.len, 0] }, then: [{ call: [<.fge.prio_setzen, <.prio_entd] }] }
+            - call: [<.maske_dazu, "<a:entdeckung>", "<art>", p_entd, "discover", 3]
+            # Feld 5 = Ertrag, Regel "Ertrag ist eine Materialart".  Mit nur der
+            # Fundart-Maske landeten Werkbaenke und Marken darin
+            # (`enchanter_table`, `animal_sense`, `brewed`).
+            - call: [<.maske_dazu, "<a:entdeckung>", "<ertrag>", p_entd, "discover", 5]
+            # Feld 6 = Werkzeug, Regel "Werkzeug ist zu bekommen" -- ohne Maske
+            # standen Stoffe und Marken darin (`sap`, `obsidian`, `tech_craft`).
+            - call: [<.maske_dazu, "<a:entdeckung>", "<tool>", p_entd, "discover", 6]
             - if: { condition: { gt: [<.prio_frt.len, 0] }, then: [{ call: [<.fge.prio_setzen, <.prio_frt] }] }
             - call: [<.maske_dazu, "<a:fertigkeit>", "<skill>", p_frt, "sample", 4]
             - if: { condition: { gt: [<.prio_kpf.len, 0] }, then: [{ call: [<.fge.prio_setzen, <.prio_kpf] }] }
@@ -289,6 +315,19 @@
                         - if:
                             condition: { "&&": [{ lt: [mpos, <.maske.len] }, { eq: [{ at: [<.maske, mpos] }, 0] }] }
                             then: [{ set: [skl, -1000000.0] }]
+                  # Ertrag-Grammatik (siehe ert_modus).  Ist das Budget schon
+                  # aufgebraucht, gewinnt die Marke -- sonst bliebe nichts
+                  # waehlbar; die Regel verwirft den Vorschlag dann.
+                  - if:
+                      condition: { "&&": [{ gt: [<.ert_modus, 0] }, { lt: [idx, <.menge_bit.len] }] }
+                      then:
+                        - decl: [ist_mg, i32, { at: [<.menge_bit, idx] }]
+                        - if:
+                            condition: { "&&": [{ eq: [<.ert_modus, 1] }, { eq: [ist_mg, 1] }] }
+                            then: [{ set: [skl, -1000000.0] }]
+                        - if:
+                            condition: { "&&": [{ eq: [<.ert_modus, 2] }, { "&&": [{ eq: [ist_mg, 0] }, { eq: [<.nur_marke, 0] }] }] }
+                            then: [{ set: [skl, -1000000.0] }]
                   # Abschnittsbudget aufgebraucht: nur noch die naechste Marke.
                   - if:
                       condition: { "&&": [{ eq: [<.nur_marke, 1] }, { "&&": [{ ge: [<.erlaubt, 0] }, { neq: [idx, <.erlaubt] }] }] }
@@ -391,6 +430,23 @@
           return: list<i32>
           body:
             - call: [<.wrf.setze, saat]
+            - set: [<.ert_modus, 0]
+            - if:
+                condition: { eq: [<.menge_bit.len, 0] }
+                then:
+                  - decl: [mbx, i32, 0]
+                  - while:
+                      condition: { lt: [mbx, <.n_wort] }
+                      body:
+                        - call: [<.menge_bit.push, 0]
+                        - set: [mbx, { "+": [mbx, 1] }]
+                  - decl: [mzx, i32, 1]
+                  - while:
+                      condition: { le: [mzx, 9] }
+                      body:
+                        - decl: [mtid, i32, { call: [<.fge.marke, "x${mzx}"] }]
+                        - if: { condition: { "&&": [{ ge: [mtid, 0] }, { lt: [mtid, <.n_wort] }] }, then: [{ idx: [<.menge_bit, mtid, 1] }] }
+                        - set: [mzx, { "+": [mzx, 1] }]
             - decl: [ids, list<i32>, { call: [<.anfang, aufgabe, beutel] }]
             - if: { condition: { lt: [ids.len, 2] }, then: [{ return: ids }] }
             - decl: [ende_m, i32, { call: [<.fge.marke, "<end>"] }]
@@ -467,6 +523,8 @@
                               - if:
                                   condition: { eq: [{ call: [<.mask_slot.contains, mkey] }, 1] }
                                   then: [{ set: [<.mask_jetzt, { call: [<.mask_slot.get, mkey] }] }]
+                              - set: [<.ert_modus, 0]
+                              - if: { condition: { eq: [mnam, "<ertrag>"] }, then: [{ set: [<.ert_modus, 1] }] }
                               - set: [rest_inh, { at: [soll_zahl, m_idx] }]
                               - set: [m_idx, { "+": [m_idx, 1] }]
                               - set: [<.erlaubt, -1]
@@ -477,6 +535,14 @@
                               - if:
                                   condition: { gt: [rest_inh, 0] }
                                   then: [{ set: [rest_inh, { "-": [rest_inh, 1] }] }]
+                              - if:
+                                  condition: { gt: [<.ert_modus, 0] }
+                                  then:
+                                    - set: [<.ert_modus, 2]
+                                    - if:
+                                        condition: { "&&": [{ lt: [naechst, <.menge_bit.len] }, { ge: [naechst, 0] }] }
+                                        then:
+                                          - if: { condition: { eq: [{ at: [<.menge_bit, naechst] }, 1] }, then: [{ set: [<.ert_modus, 1] }] }
                         - set: [<.nur_marke, 0]
                         - if: { condition: { eq: [rest_inh, 0] }, then: [{ set: [<.nur_marke, 1] }] }
                         - if: { condition: { eq: [naechst, ende_m] }, then: [{ set: [fertig, 1] }] }
@@ -580,6 +646,9 @@
             - decl: [n_ski, i32, 0]
             - decl: [ski_wort, string, ""]
             - decl: [n_ert, i32, 0]
+            # Im Ertrag folgt jedem Stoff GENAU eine Menge ("acid x3, ambergris
+            # x4", Feld 5 des Entdeckungskorpus).  1 = ein Stoff wartet noch.
+            - decl: [ert_offen, i32, 0]
             - decl: [art_wort, string, ""]
             - decl: [out_letzt, string, ""]
             - decl: [n_marken, i32, <.fge.n_marken]
@@ -610,6 +679,19 @@
                                   then:
                                     - set: [n_out, { "+": [n_out, 1] }]
                                     - set: [out_letzt, wrt]
+                              # Menge im Ertrag: nur direkt hinter einem Stoff.
+                              # Gemessen 01.12.2026 (RPC-Gate): ohne das kam
+                              # `portal` mit Ertrag 'x1' und `enemy` mit vier
+                              # Stoffen ohne jede Menge durch.
+                              - if:
+                                  condition: { eq: [abschnitt, 6] }
+                                  then:
+                                    - if:
+                                        condition: { eq: [ert_offen, 0] }
+                                        then:
+                                          - set: [<.grund, "Menge '${wrt}' im Ertrag ohne Stoff davor"]
+                                          - return: 1
+                                    - set: [ert_offen, 0]
                               - if:
                                   condition: { eq: [abschnitt, 5] }
                                   then:
@@ -685,6 +767,12 @@
                             condition: { eq: [abschnitt, 6] }
                             then:
                               - set: [n_ert, { "+": [n_ert, 1] }]
+                              - if:
+                                  condition: { eq: [ert_offen, 1] }
+                                  then:
+                                    - set: [<.grund, "Stoff vor '${wrt}' im Ertrag ohne Menge"]
+                                    - return: 1
+                              - set: [ert_offen, 1]
                               - if:
                                   condition: { eq: [{ call: [<.fge.ist_material, wrt] }, 0] }
                                   then:
@@ -767,6 +855,7 @@
                 condition: { eq: [nmr, 1] }
                 then:
                   - if: { condition: { neq: [n_art, 1] }, then: [{ set: [<.grund, "${n_art} Fundarten statt einer"] }, { return: 1 }] }
+                  - if: { condition: { eq: [ert_offen, 1] }, then: [{ set: [<.grund, "letzter Stoff im Ertrag ohne Menge"] }, { return: 1 }] }
                   # Der Ertrag je Fundart -- DREI Faelle, nicht zwei
                   # (Spec doc/architecture/fund_schema_2026-11-21.md):
                   #   PFLICHT  enemy, harvestable  -- ohne Ertrag kein Fund
@@ -829,6 +918,17 @@
                   - decl: [jetzt, i64, { "+": [saat, { cast: [versuch, i64] }] }]
                   - decl: [fls, list<i32>, { call: [<.erzeuge, aufgabe, beutel, jetzt] }]
                   - decl: [bad, i32, { call: [<.pruefe_vorschlag, fls, aufgabe] }]
+                  - if:
+                      condition: { neq: [bad, 0] }
+                      then:
+                        - decl: [vtx, string, ""]
+                        - decl: [vdx, i32, 0]
+                        - while:
+                            condition: { lt: [vdx, fls.len] }
+                            body:
+                              - set: [vtx, "${vtx} ${{ call: [<.fge.wort, { at: [fls, vdx] }] }}"]
+                              - set: [vdx, { "+": [vdx, 1] }]
+                        - set: [<.verworfen, vtx]
                   - if:
                       condition: { eq: [bad, 0] }
                       then:

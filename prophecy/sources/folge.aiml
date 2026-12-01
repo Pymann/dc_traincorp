@@ -435,7 +435,12 @@
             # stand bei Beutel "… crystal rock" trotzdem "aus herb x1".
             - decl: [kln, string, { call: [roh.trim] }]
             - decl: [tief, string, { call: [kln.lower] }]
-            - decl: [wrt, string, { call: [tief.replace, "_", "-"] }]
+            # Seit der Unterstrich-Umstellung (23.11.2026) schreibt der Korpus
+            # `bog_iron`; aeltere Atlanten kennen `bog-iron`.  Beide fragen --
+            # wie `fertigkeit_art` --, sonst faellt jeder Stoff mit Unterstrich
+            # aus dem Rezeptbeutel (RPC-Gate "Bog_Iron", 01.12.2026).
+            - decl: [wrt, string, { call: [tief.replace, "-", "_"] }]
+            - decl: [keb, string, { call: [tief.replace, "_", "-"] }]
             - if: { condition: { eq: [wrt.len, 0] }, then: [{ return: "" }] }
             - decl: [arten, list<string>]
             - call: [arten.push, "metal"]
@@ -458,7 +463,7 @@
                 body:
                   - decl: [art, string, { at: [arten, adx] }]
                   - if:
-                      condition: { eq: [{ call: [<.atlas.has, "name:items:craft_materials:${art}:${wrt}"] }, 1] }
+                      condition: { "||": [{ eq: [{ call: [<.atlas.has, "name:items:craft_materials:${art}:${wrt}"] }, 1] }, { eq: [{ call: [<.atlas.has, "name:items:craft_materials:${art}:${keb}"] }, 1] }] }
                       then: [{ return: art }]
                   - set: [adx, { "+": [adx, 1] }]
             - return: ""

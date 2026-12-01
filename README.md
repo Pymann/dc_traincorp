@@ -464,6 +464,23 @@ Start ab. Bei einem Werkzeugwechsel `rm -rf out`.
 
 ## Bekannte Befunde
 
+* **Erzeuger und Folge, nachgezogen aus dem RPC-Gate der Spielseite
+  (01.12.2026).** `prophecy/sources/erzeuger.aiml` und `folge.aiml` sind
+  dieselben Dateien wie in datacreatures; dort hat das Gate in der CI vier
+  Fehler gezeigt, die hier genauso galten:
+  * `material_art` fragte nur `bog-iron`; der Korpus schreibt seit dem
+    23.11. `bog_iron`. Jetzt werden beide Schreibweisen gefragt.
+  * Die Entdeckung hatte keine Masken: das Modell zog Stoffnamen als
+    Fundart (`strawberry`), Werkbänke als Ertrag und Stoffe als Werkzeug.
+    Jetzt Masken aus Feld 3 (Fundart), 5 (Ertrag) und 6 (Werkzeug) des
+    Entdeckungskorpus.
+  * Im Ertrag folgt jedem Stoff genau eine Menge: beim Ziehen geführt
+    (`ert_modus`) und von der Regel geprüft. Vorher kamen `portal` mit
+    Ertrag `x1` und Gegner mit vier Stoffen ohne Menge durch.
+  * Ein verworfener Vorschlag steht mit Grund in `verworfen`/`grund`.
+  Mit Lauf #35 und diesen Regeln: zwölf von zwölf Welt-Funden gültig, die
+  Saat ergibt drei verschiedene Rezepte aus acht Saaten.
+
 * **Korpuslücken, gemessen 25.11.2026** (`tools/korpus_grundlinie.py`). Je
   Kopf eine logistische Regression auf dem Wortbeutel, mit derselben
   Aufteilung wie die Trainer (crc32 der Zeile). Das zeigt, was der Korpus
