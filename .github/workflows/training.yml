@@ -31,8 +31,8 @@ on:
         type: boolean
         default: false
       aiml_version:
-        description: "aiml aus kontor: generic/aiml/<das>/ -- ein v2-Tag wie v2.0.0.9 oder ein masterv2-Commit (nicht latest: das ist die v1-Reihe)"
-        default: v2.0.0.9
+        description: "aiml aus kontor: generic/aiml/<das>/ -- ein v2-Tag wie v2.0.0.10 oder ein masterv2-Commit (nicht latest: das ist die v1-Reihe)"
+        default: v2.0.0.10
       kontor:
         description: "Modelle nach kontor hochladen (braucht die Geheimnisse KONTOR_*)"
         type: boolean
@@ -78,7 +78,7 @@ jobs:
       # kontor holen").  Gebaut wird aiml hier nicht mehr.  Seit 03.12.2026
       # spricht dieser Baum aiml v2 (spec/71); `latest` zeigt in kontor immer
       # auf die v1-Reihe und ist darum abgewiesen.
-      AIML_VERSION: ${{ inputs.aiml_version || 'v2.0.0.9' }}
+      AIML_VERSION: ${{ inputs.aiml_version || 'v2.0.0.10' }}
       SCHRITTE: ${{ inputs.schritte }}
 
     steps:
@@ -155,7 +155,7 @@ jobs:
         run: |
           set -eu
           case "$AIML_VERSION" in
-            latest|v1*) echo "AIML_VERSION='$AIML_VERSION' ist nicht erlaubt: dieser Baum braucht die v2-Reihe (zuletzt v2.0.0.9)."
+            latest|v1*) echo "AIML_VERSION='$AIML_VERSION' ist nicht erlaubt: dieser Baum braucht die v2-Reihe (zuletzt v2.0.0.10)."
                         echo "\`latest\` ist in kontor immer die v1-Reihe."; exit 1 ;;
           esac
           ziel="$KONTOR_URL/generic/aiml/${AIML_VERSION}/aiml-x86_64-linux.tar.gz"
