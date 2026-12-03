@@ -307,12 +307,12 @@ valgrind und Leak-Gate grün sind:
 
 ```
 generic/aiml/<commit-sha>/aiml-x86_64-linux.tar.gz   jeder grüne master-Commit
-generic/aiml/<tag>/aiml-x86_64-linux.tar.gz          jedes v*-Release, z. B. v2.0.0.8
+generic/aiml/<tag>/aiml-x86_64-linux.tar.gz          jedes v*-Release, z. B. v2.0.0.9
 generic/aiml/latest/aiml-x86_64-linux.tar.gz         das letzte Release der v1-Reihe
 ```
 
 Welcher Stand geladen wird, sagt die Eingabe **`aiml_version`**: Vorgabe
-**`v2.0.0.8`**, sonst ein anderes v2-Tag oder ein masterv2-Commit. Liegt der
+**`v2.0.0.9`**, sonst ein anderes v2-Tag oder ein masterv2-Commit. Liegt der
 Stand nicht in kontor, bricht der Lauf ab; gebaut wird nicht mehr.
 
 **Seit 03.12.2026 spricht dieser Baum aiml v2.** Die v2-Reihe (Zweig
