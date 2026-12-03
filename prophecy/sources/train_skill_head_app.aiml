@@ -104,7 +104,7 @@
                             condition: { gt: [key.len, 0] }
                             then:
                               - if:
-                                  condition: { eq: [{ call: [<.embedder.vocab_index.contains, key] }, 1] }
+                                  condition: { eq: [{ call: [<.embedder.vocab_index.has, key] }, 1] }
                                   then:
                                     - decl: [tid, i32, { call: [<.embedder.vocab_index.get, key] }]
                                     - call: [out.push, tid]
@@ -117,11 +117,11 @@
           return: i32
           body:
             - if:
-                condition: { eq: [{ call: [<.skill_index.contains, sid] }, 1] }
+                condition: { eq: [{ call: [<.skill_index.has, sid] }, 1] }
                 then: [{ return: { call: [<.skill_index.get, sid] } }]
             - decl: [new_idx, i32, <.skill_vocab.len]
             - call: [<.skill_vocab.push, sid]
-            - call: [<.skill_index.put, sid, new_idx]
+            - call: [<.skill_index.set, sid, new_idx]
             - return: new_idx
 
       # ── Parse items.txt: collect sample rows with skill-id targets ─────────
@@ -285,7 +285,7 @@
                                   condition: { lt: [k_idx, n_sk] }
                                   body:
                                     - decl: [s_v, i32, { at: [sk_ids, k_idx] }]
-                                    - call: [target.set, s_v, 1.0]
+                                    - idx: [target, s_v, 1.0]
                                     - set: [k_idx, { "+": [k_idx, 1] }]
                               # Forward + BCE loss
                               - decl: [hidden, tensor, { call: [<.backbone.encode_bag, ids] }]
@@ -303,7 +303,7 @@
                               - call: [<.skill_head.weight.zero_grad]
                               - call: [<.skill_head.bias.zero_grad]
                               - call: [<.embedder.emb.zero_grad]
-                              - decl: [lv_var, f32, { call: [loss.get, 0] }]
+                              - decl: [lv_var, f32, { at: [loss, 0] }]
                               - set: [total_loss, { "+": [total_loss, lv_var] }]
                               - set: [n_trained, { "+": [n_trained, 1] }]
                         - set: [pos_i, { "+": [pos_i, 1] }]
@@ -378,12 +378,12 @@
                         - decl: [hidden, tensor, { call: [<.backbone.encode_bag, ids] }]
                         - decl: [logits, tensor, { call: [<.skill_head.forward_logits, hidden] }]
                         - decl: [bester,    i32, 0]
-                        - decl: [best_wert, f32, { call: [logits.get, 0] }]
+                        - decl: [best_wert, f32, { at: [logits, 0] }]
                         - decl: [a_idx, i32, 1]
                         - while:
                             condition: { lt: [a_idx, n_aus] }
                             body:
-                              - decl: [wert, f32, { call: [logits.get, a_idx] }]
+                              - decl: [wert, f32, { at: [logits, a_idx] }]
                               - if:
                                   condition: { gt: [wert, best_wert] }
                                   then:
@@ -420,12 +420,12 @@
           body:
             - decl: [umg, map<string:string>, { call: [sys.env] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_EPOCHEN"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_EPOCHEN"] }, 1] }
                 then:
                   - decl: [e_txt, string, { call: [umg.get, "DC_EPOCHEN"] }]
                   - set: [<.n_epochs, { call: [e_txt.parse_i32] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_LR"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_LR"] }, 1] }
                 then:
                   - decl: [l_txt, string, { call: [umg.get, "DC_LR"] }]
                   - set: [<.learn_rate, { call: [l_txt.parse_f32] }]

@@ -307,13 +307,25 @@ valgrind und Leak-Gate grün sind:
 
 ```
 generic/aiml/<commit-sha>/aiml-x86_64-linux.tar.gz   jeder grüne master-Commit
-generic/aiml/<tag>/aiml-x86_64-linux.tar.gz          jedes v*-Release, z. B. v1.0.2.7
-generic/aiml/latest/aiml-x86_64-linux.tar.gz         das letzte Release
+generic/aiml/<tag>/aiml-x86_64-linux.tar.gz          jedes v*-Release, z. B. v2.0.0.8
+generic/aiml/latest/aiml-x86_64-linux.tar.gz         das letzte Release der v1-Reihe
 ```
 
 Welcher Stand geladen wird, sagt die Eingabe **`aiml_version`**: Vorgabe
-`latest`, sonst ein Tag oder ein Commit. Liegt der Stand nicht in kontor,
-bricht der Lauf ab; gebaut wird nicht mehr. `models.json` hält fest, was
+**`v2.0.0.8`**, sonst ein anderes v2-Tag oder ein masterv2-Commit. Liegt der
+Stand nicht in kontor, bricht der Lauf ab; gebaut wird nicht mehr.
+
+**Seit 03.12.2026 spricht dieser Baum aiml v2.** Die v2-Reihe (Zweig
+`masterv2`) hat das Collection-Vokabular von aiml spec/71: `map.put` heißt
+`set`, `contains` auf Maps `has`, `remove` auf Maps `delete`, `list.get(i)` und
+`tensor.get(i)` sind `{ at: [s, i] }`, `list.set(i, v)` und `tensor.set(i, v)`
+sind `idx: [s, i, v]`. Die alten Namen übersetzt v2 nicht mehr, die neuen
+kennt v1 nicht. `latest` zeigt in kontor immer auf die v1-Reihe (v2-Tags
+verschieben `latest/` nie), darum weist der Workflow `latest` und `v1*` ab.
+Umgestellt wurde mit `scripts/migrate_v2.py` aus datacreatures, gesteuert von
+den Meldungen von `aiml --check` (Einzelheiten dort in
+`doc/architecture/aiml_v2_umstieg_2026-12-03.md`). Code, der aus datacreatures
+nachgezogen wird, ist dort ebenfalls schon v2. `models.json` hält fest, was
 geladen wurde (`aiml_version`, `aiml_package_sha256`).
 
 Der Tarball ist ein Venv (`bin/ lib/ env`) aus aiml's
@@ -455,6 +467,10 @@ exodus build -c exodus-prophecy-gate-korpus.json && ./prophecy_gate_korpus
 
 `$AIML` und `$AIML_VENV` löst exodus in den Configs auf (aiml spec/68
 F68-23) — darum steht hier kein absoluter Pfad.
+
+Der Venv muss ein **v2**-Stand sein (siehe „Der Übersetzer kommt aus
+kontor“). Die Releases liegen auch auf GitHub (Pymann/aiml, Vorabversionen
+`v2.*`) und bringen alle Bibliotheken mit.
 
 **Eine Falle:** wird `$AIML` auf einen anderen aiml-Stand umgestellt, ohne
 `out/` zu löschen, übersetzt exodus nicht neu, solange die Compiler-Dateizeit

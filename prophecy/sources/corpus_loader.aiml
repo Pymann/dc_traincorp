@@ -271,12 +271,12 @@
           name: bump_unresolved
           args: [[tok_str, string]]
           body:
-            - decl: [had_key, i32, { call: [<.unresolved_counts.contains, tok_str] }]
+            - decl: [had_key, i32, { call: [<.unresolved_counts.has, tok_str] }]
             - if:
                 condition: { neq: [had_key, 1] }
                 then: [{ call: [<.unresolved_order.push, tok_str] }]
             - decl: [cur, i32, { call: [<.unresolved_counts.get, tok_str] }]
-            - call: [<.unresolved_counts.put, tok_str, { "+": [cur, 1] }]
+            - call: [<.unresolved_counts.set, tok_str, { "+": [cur, 1] }]
 
       - def:
           name: load_file

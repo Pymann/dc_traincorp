@@ -67,9 +67,9 @@
                   - if: { condition: { eq: [letzt, ende_m] }, then: [{ set: [mit_ende, { "+": [mit_ende, 1] }] }] }
             - decl: [fls_s, string, { call: [erz.lesbar, fls] }]
             - if:
-                condition: { eq: [{ call: [gesehen.contains, fls_s] }, 0] }
+                condition: { eq: [{ call: [gesehen.has, fls_s] }, 0] }
                 then:
-                  - call: [gesehen.put, fls_s, 1]
+                  - call: [gesehen.set, fls_s, 1]
                   - set: [verschieden, { "+": [verschieden, 1] }]
                   - if:
                       condition: { le: [verschieden, 5] }

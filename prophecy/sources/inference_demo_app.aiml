@@ -109,7 +109,7 @@
                             condition: { gt: [key.len, 0] }
                             then:
                               - if:
-                                  condition: { eq: [{ call: [<.embedder.vocab_index.contains, key] }, 1] }
+                                  condition: { eq: [{ call: [<.embedder.vocab_index.has, key] }, 1] }
                                   then:
                                     - decl: [tid, i32, { call: [<.embedder.vocab_index.get, key] }]
                                     - call: [out.push, tid]
@@ -151,7 +151,7 @@
                         - if:
                             condition: { eq: [is_used, 0] }
                             then:
-                              - decl: [val, f32, { call: [logits.get, i_idx] }]
+                              - decl: [val, f32, { at: [logits, i_idx] }]
                               - if:
                                   condition: { gt: [val, best_val] }
                                   then:
@@ -189,7 +189,7 @@
             - while:
                 condition: { lt: [i_idx, n_outputs] }
                 body:
-                  - decl: [val, f32, { call: [logits.get, i_idx] }]
+                  - decl: [val, f32, { at: [logits, i_idx] }]
                   - if:
                       condition: { gt: [val, maxv] }
                       then: [{ set: [maxv, val] }]
@@ -199,12 +199,12 @@
             - while:
                 condition: { lt: [i_idx2, n_outputs] }
                 body:
-                  - decl: [val, f32, { call: [logits.get, i_idx2] }]
+                  - decl: [val, f32, { at: [logits, i_idx2] }]
                   - decl: [d_val, f32, { "-": [val, maxv] }]
                   - decl: [e_val, f32, { call: [math.exp, d_val] }]
                   - set: [sum_exp, { "+": [sum_exp, e_val] }]
                   - set: [i_idx2, { "+": [i_idx2, 1] }]
-            - decl: [tv_val, f32, { call: [logits.get, target_idx] }]
+            - decl: [tv_val, f32, { at: [logits, target_idx] }]
             - decl: [td_val, f32, { "-": [tv_val, maxv] }]
             - decl: [te_val, f32, { call: [math.exp, td_val] }]
             - return: { "/": [te_val, sum_exp] }
@@ -244,7 +244,7 @@
                 body:
                   - decl: [v_idx, i32, { at: [topk, t_idx] }]
                   - decl: [name_str, string, { at: [<.skill_vocab, v_idx] }]
-                  - decl: [lv_val, f32, { call: [logits.get, v_idx] }]
+                  - decl: [lv_val, f32, { at: [logits, v_idx] }]
                   - decl: [prob, f32, { call: [<.sigmoid_scalar, lv_val] }]
                   - call: [log.info, "    #${t_idx}  ${name_str}  (p=${prob})"]
                   - set: [t_idx, { "+": [t_idx, 1] }]
@@ -276,7 +276,7 @@
                 body:
                   - decl: [tg_i, i32, { at: [tag_topk, tg_idx] }]
                   - decl: [tg_name, string, { at: [<.tag_vocab, tg_i] }]
-                  - decl: [tg_lv, f32, { call: [tag_logits.get, tg_i] }]
+                  - decl: [tg_lv, f32, { at: [tag_logits, tg_i] }]
                   - decl: [tg_prob, f32, { call: [<.sigmoid_scalar, tg_lv] }]
                   - call: [log.info, "    ${tg_name}  (p=${tg_prob})"]
                   - set: [tg_idx, { "+": [tg_idx, 1] }]
@@ -291,7 +291,7 @@
                 body:
                   - decl: [yl_i, i32, { at: [yld_topk, yl_idx] }]
                   - decl: [yl_name, string, { at: [<.yield_vocab, yl_i] }]
-                  - decl: [yl_lv, f32, { call: [yld_logits.get, yl_i] }]
+                  - decl: [yl_lv, f32, { at: [yld_logits, yl_i] }]
                   - decl: [yl_prob, f32, { call: [<.sigmoid_scalar, yl_lv] }]
                   - call: [log.info, "    ${yl_name}  (p=${yl_prob})"]
                   - set: [yl_idx, { "+": [yl_idx, 1] }]

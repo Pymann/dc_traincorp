@@ -83,7 +83,7 @@
                       body:
                         - decl: [key, string, { at: [keys, k_idx] }]
                         - if:
-                            condition: { neq: [{ call: [<.embedder.vocab_index.contains, key] }, 0] }
+                            condition: { neq: [{ call: [<.embedder.vocab_index.has, key] }, 0] }
                             then:
                               - decl: [tid, i32, { call: [<.embedder.vocab_index.get, key] }]
                               - call: [ids.push, tid]
@@ -146,9 +146,9 @@
                                   condition: { lt: [i_idx, n_ids] }
                                   body:
                                     - decl: [tid, i32, { at: [ids, i_idx] }]
-                                    - decl: [cur, f32, { call: [bag_input.get, tid] }]
-                                    - call: [bag_input.set, tid, { "+": [cur, inv_n] }]
-                                    - call: [bag_target.set, tid, 1.0]
+                                    - decl: [cur, f32, { at: [bag_input, tid] }]
+                                    - idx: [bag_input, tid, { "+": [cur, inv_n] }]
+                                    - idx: [bag_target, tid, 1.0]
                                     - set: [i_idx, { "+": [i_idx, 1] }]
                               # Forward
                               - decl: [mean_emb, tensor, { call: [tensor.matmul, bag_input, <.embedder.emb] }]
@@ -179,7 +179,7 @@
                                     - call: [<.embedder.emb.zero_grad]
                                     - call: [<.embedder.dec.zero_grad]
                                     - set: [im_stapel, 0]
-                              - decl: [lv_var, f32, { call: [loss.get, 0] }]
+                              - decl: [lv_var, f32, { at: [loss, 0] }]
                               - set: [total_loss, { "+": [total_loss, lv_var] }]
                               - set: [n_trained, { "+": [n_trained, 1] }]
                         - set: [b_idx, { "+": [b_idx, 1] }]
@@ -220,17 +220,17 @@
             - call: [log.info, "Prophecy Pretrain starting…"]
             - decl: [umg, map<string:string>, { call: [sys.env] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_EPOCHEN"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_EPOCHEN"] }, 1] }
                 then:
                   - decl: [e_txt, string, { call: [umg.get, "DC_EPOCHEN"] }]
                   - set: [<.n_epochs, { call: [e_txt.parse_i32] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_LR"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_LR"] }, 1] }
                 then:
                   - decl: [l_txt, string, { call: [umg.get, "DC_LR"] }]
                   - set: [<.learn_rate, { call: [l_txt.parse_f32] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_STAPEL"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_STAPEL"] }, 1] }
                 then:
                   - decl: [s_txt, string, { call: [umg.get, "DC_STAPEL"] }]
                   - set: [<.stapel, { call: [s_txt.parse_i32] }]

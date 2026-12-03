@@ -115,7 +115,7 @@
                       condition: { gt: [key.len, 0] }
                       then:
                         - if:
-                            condition: { eq: [{ call: [<.embedder.vocab_index.contains, key] }, 1] }
+                            condition: { eq: [{ call: [<.embedder.vocab_index.has, key] }, 1] }
                             then:
                               - decl: [tid, i32, { call: [<.embedder.vocab_index.get, key] }]
                               - call: [out.push, tid]
@@ -128,11 +128,11 @@
           args: [[rid, string]]
           body:
             - if:
-                condition: { eq: [{ call: [<.recipe_index.contains, rid] }, 0] }
+                condition: { eq: [{ call: [<.recipe_index.has, rid] }, 0] }
                 then:
                   - decl: [new_idx, i32, <.recipe_vocab.len]
                   - call: [<.recipe_vocab.push, rid]
-                  - call: [<.recipe_index.put, rid, new_idx]
+                  - call: [<.recipe_index.set, rid, new_idx]
 
       # ── Parse items.txt: collect recipes + sample-rows ─────────────────────
       - def:
@@ -298,7 +298,7 @@
                               - call: [tensor.begin_graph]
                               # Build target tensor (one-hot 1×n_recipes)
                               - decl: [target_t, tensor, { call: [tensor.zeros, 1, n_recipes] }]
-                              - call: [target_t.set, target, 1.0]
+                              - idx: [target_t, target, 1.0]
                               # Encode via backbone (uses frozen foundation.emb internally)
                               - decl: [hidden, tensor, { call: [<.backbone.encode_bag, ids] }]
                               - decl: [logits, tensor, { call: [<.recipe_head.forward_logits, hidden] }]
@@ -337,7 +337,7 @@
                                   condition: { eq: [<.emb_mit, 0] }
                                   then: [{ call: [<.embedder.emb.zero_grad] }]
                               # Accumulate
-                              - decl: [lv_var, f32, { call: [loss.get, 0] }]
+                              - decl: [lv_var, f32, { at: [loss, 0] }]
                               - set: [total_loss, { "+": [total_loss, lv_var] }]
                               - set: [n_trained, { "+": [n_trained, 1] }]
                         - set: [pos_i, { "+": [pos_i, 1] }]
@@ -422,12 +422,12 @@
                         - decl: [hidden, tensor, { call: [<.backbone.encode_bag, ids] }]
                         - decl: [logits, tensor, { call: [<.recipe_head.forward_logits, hidden] }]
                         - decl: [bester,  i32, 0]
-                        - decl: [best_wert, f32, { call: [logits.get, 0] }]
+                        - decl: [best_wert, f32, { at: [logits, 0] }]
                         - decl: [r_idx, i32, 1]
                         - while:
                             condition: { lt: [r_idx, n_rec] }
                             body:
-                              - decl: [wert, f32, { call: [logits.get, r_idx] }]
+                              - decl: [wert, f32, { at: [logits, r_idx] }]
                               - if:
                                   condition: { gt: [wert, best_wert] }
                                   then:
@@ -504,14 +504,14 @@
             - while:
                 condition: { lt: [g_idx, n_emb] }
                 body:
-                  - decl: [wert, f32, { call: [ge_emb.get, g_idx] }]
+                  - decl: [wert, f32, { at: [ge_emb, g_idx] }]
                   - set: [sum_emb, { "+": [sum_emb, { call: [math.abs, wert] }] }]
                   - set: [g_idx, { "+": [g_idx, 1] }]
             - set: [g_idx, 0]
             - while:
                 condition: { lt: [g_idx, n_w1] }
                 body:
-                  - decl: [wert, f32, { call: [ge_w1.get, g_idx] }]
+                  - decl: [wert, f32, { at: [ge_w1, g_idx] }]
                   - set: [sum_w1, { "+": [sum_w1, { call: [math.abs, wert] }] }]
                   - set: [g_idx, { "+": [g_idx, 1] }]
             # Gegenprobe: der AUSGABEkopf muss Gradient bekommen, sonst misst
@@ -523,7 +523,7 @@
             - while:
                 condition: { lt: [g_idx, n_rw] }
                 body:
-                  - decl: [wert, f32, { call: [ge_rw.get, g_idx] }]
+                  - decl: [wert, f32, { at: [ge_rw, g_idx] }]
                   - set: [sum_rw, { "+": [sum_rw, { call: [math.abs, wert] }] }]
                   - set: [g_idx, { "+": [g_idx, 1] }]
             - decl: [grad_an,  i32, { call: [<.embedder.emb.requires_grad] }]
@@ -542,7 +542,7 @@
             - while:
                 condition: { lt: [h_idx, <.hidden_dim] }
                 body:
-                  - decl: [hwert, f32, { call: [hid.get, h_idx] }]
+                  - decl: [hwert, f32, { at: [hid, h_idx] }]
                   - if: { condition: { gt: [hwert, 0.0] }, then: [{ set: [wach, { "+": [wach, 1] }] }] }
                   - set: [sum_hid, { "+": [sum_hid, { call: [math.abs, hwert] }] }]
                   - set: [h_idx, { "+": [h_idx, 1] }]
@@ -588,18 +588,18 @@
                               - set: [schluessel, "${schluessel}.${tid}"]
                               - set: [k_idx, { "+": [k_idx, 1] }]
                         - if:
-                            condition: { eq: [{ call: [erstes.contains, schluessel] }, 0] }
+                            condition: { eq: [{ call: [erstes.has, schluessel] }, 0] }
                             then:
-                              - call: [erstes.put, schluessel, target]
-                              - call: [eindeutig.put, schluessel, 1]
+                              - call: [erstes.set, schluessel, target]
+                              - call: [eindeutig.set, schluessel, 1]
                         - if:
-                            condition: { eq: [{ call: [erstes.contains, schluessel] }, 1] }
+                            condition: { eq: [{ call: [erstes.has, schluessel] }, 1] }
                             then:
                               - decl: [frueher, i32, { call: [erstes.get, schluessel] }]
                               - if:
                                   condition: { neq: [frueher, target] }
                                   then:
-                                    - call: [eindeutig.put, schluessel, 0]
+                                    - call: [eindeutig.set, schluessel, 0]
             - decl: [n_tueten,  i32, erstes.len]
             - decl: [mehrdeutig, i32, 0]
             - decl: [schl_liste, list<string>, { call: [eindeutig.keys] }]
@@ -623,22 +623,22 @@
             - call: [log.info, "ItemHead training starting…"]
             - decl: [umg, map<string:string>, { call: [sys.env] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_EPOCHEN"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_EPOCHEN"] }, 1] }
                 then:
                   - decl: [e_txt, string, { call: [umg.get, "DC_EPOCHEN"] }]
                   - set: [<.n_epochs, { call: [e_txt.parse_i32] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_LR"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_LR"] }, 1] }
                 then:
                   - decl: [l_txt, string, { call: [umg.get, "DC_LR"] }]
                   - set: [<.learn_rate, { call: [l_txt.parse_f32] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_STAPEL"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_STAPEL"] }, 1] }
                 then:
                   - decl: [s_txt, string, { call: [umg.get, "DC_STAPEL"] }]
                   - set: [<.stapel, { call: [s_txt.parse_i32] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_EMB_MIT"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_EMB_MIT"] }, 1] }
                 then:
                   - set: [<.emb_mit, 1]
                   - call: [log.info, "Einbettung wird MITtrainiert (DC_EMB_MIT) -> '${item_emb_name}'"]

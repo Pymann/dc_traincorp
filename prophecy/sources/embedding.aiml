@@ -90,7 +90,7 @@
                 body:
                   - decl: [key, string, { at: [keys, idx] }]
                   - call: [<.vocab.push, key]
-                  - call: [<.vocab_index.put, key, idx]
+                  - call: [<.vocab_index.set, key, idx]
                   - set: [idx, { "+": [idx, 1] }]
             - set: [<.n_tokens, n_keys]
             - call: [log.info, "loaded vocab: ${n_keys} tokens from '${<.vocab_name}' (Abdruck ${<.wortschatz_fp})"]
@@ -103,7 +103,7 @@
           return: i32
           body:
             - if:
-                condition: { neq: [{ call: [<.vocab_index.contains, key] }, 0] }
+                condition: { neq: [{ call: [<.vocab_index.has, key] }, 0] }
                 then: [{ return: { call: [<.vocab_index.get, key] } }]
             - return: -1
 

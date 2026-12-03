@@ -127,9 +127,9 @@
             - decl: [eins, string, { at: [liste, idx] }]
             - set: [idx, { "+": [idx, 1] }]
             - if:
-                condition: { "&&": [{ gt: [eins.len, 0] }, { eq: [{ call: [gesehen.contains, eins] }, 0] }] }
+                condition: { "&&": [{ gt: [eins.len, 0] }, { eq: [{ call: [gesehen.has, eins] }, 0] }] }
                 then:
-                  - call: [gesehen.put, eins, 1]
+                  - call: [gesehen.set, eins, 1]
                   - call: [raus.push, eins]
       - return: raus
 
@@ -148,7 +148,7 @@
           body:
             - decl: [eins, string, { at: [werte, idx] }]
             - set: [idx, { "+": [idx, 1] }]
-            - if: { condition: { eq: [{ call: [erlaubt.contains, eins] }, 1] }, then: [{ call: [raus.push, eins] }] }
+            - if: { condition: { eq: [{ call: [erlaubt.has, eins] }, 1] }, then: [{ call: [raus.push, eins] }] }
       - return: raus
 
 - def:
@@ -161,7 +161,7 @@
       - while:
           condition: { lt: [idx, topf.len] }
           body:
-            - call: [raus.put, { at: [topf, idx] }, 1]
+            - call: [raus.set, { at: [topf, idx] }, 1]
             - set: [idx, { "+": [idx, 1] }]
       - return: raus
 

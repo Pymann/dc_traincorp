@@ -109,7 +109,7 @@
             - while:
                 condition: { lt: [idx, <.d_dim] }
                 body:
-                  - call: [<.merkmale.push, { call: [mrk.get, idx] }]
+                  - call: [<.merkmale.push, { at: [mrk, idx] }]
                   - set: [idx, { "+": [idx, 1] }]
             - call: [<.ziele.push, ziel]
             - call: [<.ist_test.push, test]
@@ -189,7 +189,7 @@
             - while:
                 condition: { lt: [idx, teile.len] }
                 body:
-                  - call: [<.elem_karte.put, { at: [teile, idx] }, element]
+                  - call: [<.elem_karte.set, { at: [teile, idx] }, element]
                   - set: [idx, { "+": [idx, 1] }]
 
       - def:
@@ -256,7 +256,7 @@
                   - decl: [marke, string, { at: [<.umfeld, pos] }]
                   - set: [raus, "${raus} ${marke}"]
                   - set: [idx, { "+": [idx, 1] }]
-                  - decl: [hat, i32, { call: [<.elem_karte.contains, marke] }]
+                  - decl: [hat, i32, { call: [<.elem_karte.has, marke] }]
                   - if:
                       condition: { eq: [hat, 0] }
                       then: [{ set: [faktor, { "*": [faktor, 0.98] }] }]
@@ -349,7 +349,7 @@
                         - while:
                             condition: { lt: [spalte, <.d_dim] }
                             body:
-                              - call: [raus.set, { "+": [{ "*": [pos, <.d_dim] }, spalte] }, { at: [<.merkmale, { "+": [basis, spalte] }] }]
+                              - idx: [raus, { "+": [{ "*": [pos, <.d_dim] }, spalte] }, { at: [<.merkmale, { "+": [basis, spalte] }] }]
                               - set: [spalte, { "+": [spalte, 1] }]
                         - set: [pos, { "+": [pos, 1] }]
                   - set: [idx, { "+": [idx, 1] }]
@@ -392,7 +392,7 @@
                   - if:
                       condition: { eq: [{ at: [<.ist_test, idx] }, test_teil] }
                       then:
-                        - call: [raus.set, pos, { at: [<.ziele, idx] }]
+                        - idx: [raus, pos, { at: [<.ziele, idx] }]
                         - set: [pos, { "+": [pos, 1] }]
                   - set: [idx, { "+": [idx, 1] }]
             - return: raus
@@ -450,7 +450,7 @@
                   - while:
                       condition: { lt: [sdx, n_tr] }
                       body:
-                        - call: [skala.set, sdx, faktor]
+                        - idx: [skala, sdx, faktor]
                         - set: [sdx, { "+": [sdx, 1] }]
                   - decl: [fehler, tensor, { call: [tensor.mul, fehler_roh, skala] }]
                   # Summe der Quadrate als MATMUL: fehlerᵀ · fehler.
@@ -469,7 +469,7 @@
                   - if:
                       condition: { eq: [{ "%": [epoche, <.log_every] }, 0] }
                       then:
-                        - decl: [lv_wert, f32, { call: [verlust.get, 0] }]
+                        - decl: [lv_wert, f32, { at: [verlust, 0] }]
                         # `verlust` IST schon der mittlere Fehler: der Fehler
                         # wurde mit 1/sqrt(n) skaliert, fehlerᵀ·fehler ist
                         # also die Summe der Quadrate GETEILT durch n.  Noch
@@ -521,7 +521,7 @@
             - while:
                 condition: { lt: [idx, h_dim] }
                 body:
-                  - if: { condition: { gt: [{ call: [spalten.get, idx] }, 0.0] }, then: [{ set: [wach, { "+": [wach, 1] }] }] }
+                  - if: { condition: { gt: [{ at: [spalten, idx] }, 0.0] }, then: [{ set: [wach, { "+": [wach, 1] }] }] }
                   - set: [idx, { "+": [idx, 1] }]
             - call: [log.info, "Kopf: ${wach} von ${h_dim} Einheiten wach"]
             - if: { condition: { eq: [wach, 0] }, then: [{ call: [log.error, "Kopf ist tot -- er sagt nur den Mittelwert (Lernrate senken, CS_LR)"] }] }
@@ -549,8 +549,8 @@
             - while:
                 condition: { lt: [idx, n_z] }
                 body:
-                  - decl: [ist, f32, { call: [roh.get, idx] }]
-                  - decl: [soll, f32, { call: [ziel.get, idx] }]
+                  - decl: [ist, f32, { at: [roh, idx] }]
+                  - decl: [soll, f32, { at: [ziel, idx] }]
                   - decl: [diff, f32, { "-": [ist, soll] }]
                   - set: [summe_f, { "+": [summe_f, { "*": [diff, diff] }] }]
                   - set: [summe_z, { "+": [summe_z, soll] }]
@@ -662,7 +662,7 @@
                               - decl: [mit_eins, tensor, { call: [tensor.concat, aktiv, eins_s, 1] }]
                               - decl: [roh, tensor, { call: [tensor.matmul, mit_eins, gew2] }]
                               - decl: [ziel_t, tensor, { call: [tensor.zeros, 1, 1] }]
-                              - call: [ziel_t.set, 0, soll]
+                              - idx: [ziel_t, 0, soll]
                               - decl: [fehler, tensor, { call: [tensor.sub, roh, ziel_t] }]
                               - decl: [quad, tensor, { call: [tensor.mul, fehler, fehler] }]
                               - call: [tensor.backward, quad]
@@ -672,7 +672,7 @@
                               - call: [gew.zero_grad]
                               - call: [gew2.zero_grad]
                               - call: [<.kopf.encoder_schritt, <.learn_rate]
-                              - set: [summe, { "+": [summe, { call: [quad.get, 0] }] }]
+                              - set: [summe, { "+": [summe, { at: [quad, 0] }] }]
                               - set: [gezaehlt, { "+": [gezaehlt, 1] }]
                   - decl: [n_g, f32, gezaehlt]
                   - decl: [mittel_v, f32, { "/": [summe, n_g] }]
@@ -747,20 +747,20 @@
             - call: [<.wrf.setze, 20261115]
             - decl: [umg, map<string:string>, { call: [sys.env] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "CS_ENCODER"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "CS_ENCODER"] }, 1] }
                 then: [{ set: [<.mit_encoder, 1] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "CS_ZEILEN"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "CS_ZEILEN"] }, 1] }
                 then:
                   - decl: [z_txt, string, { call: [umg.get, "CS_ZEILEN"] }]
                   - set: [<.grenze, { call: [z_txt.parse_i32] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "CS_EPOCHEN"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "CS_EPOCHEN"] }, 1] }
                 then:
                   - decl: [e_txt, string, { call: [umg.get, "CS_EPOCHEN"] }]
                   - set: [<.n_epochs, { call: [e_txt.parse_i32] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "CS_LR"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "CS_LR"] }, 1] }
                 then:
                   - decl: [lr_txt, string, { call: [umg.get, "CS_LR"] }]
                   - set: [<.learn_rate, { call: [lr_txt.parse_f32] }]

@@ -98,11 +98,11 @@
           return: i32
           body:
             - if:
-                condition: { eq: [{ call: [vocab_idx.contains, tok] }, 1] }
+                condition: { eq: [{ call: [vocab_idx.has, tok] }, 1] }
                 then: [{ return: { call: [vocab_idx.get, tok] } }]
             - decl: [new_idx, i32, vocab_list.len]
             - call: [vocab_list.push, tok]
-            - call: [vocab_idx.put, tok, new_idx]
+            - call: [vocab_idx.set, tok, new_idx]
             - return: new_idx
 
       # ── Resolve plain token via current_priority + atlas ──────────────────
@@ -156,7 +156,7 @@
                             condition: { gt: [key.len, 0] }
                             then:
                               - if:
-                                  condition: { eq: [{ call: [<.embedder.vocab_index.contains, key] }, 1] }
+                                  condition: { eq: [{ call: [<.embedder.vocab_index.has, key] }, 1] }
                                   then:
                                     - decl: [tid, i32, { call: [<.embedder.vocab_index.get, key] }]
                                     - call: [out.push, tid]
@@ -184,11 +184,11 @@
           return: i32
           body:
             - if:
-                condition: { eq: [{ call: [<.tag_index.contains, tok] }, 1] }
+                condition: { eq: [{ call: [<.tag_index.has, tok] }, 1] }
                 then: [{ return: { call: [<.tag_index.get, tok] } }]
             - decl: [new_idx, i32, <.tag_vocab.len]
             - call: [<.tag_vocab.push, tok]
-            - call: [<.tag_index.put, tok, new_idx]
+            - call: [<.tag_index.set, tok, new_idx]
             - return: new_idx
 
       - def:
@@ -197,11 +197,11 @@
           return: i32
           body:
             - if:
-                condition: { eq: [{ call: [<.yield_index.contains, tok] }, 1] }
+                condition: { eq: [{ call: [<.yield_index.has, tok] }, 1] }
                 then: [{ return: { call: [<.yield_index.get, tok] } }]
             - decl: [new_idx, i32, <.yield_vocab.len]
             - call: [<.yield_vocab.push, tok]
-            - call: [<.yield_index.put, tok, new_idx]
+            - call: [<.yield_index.set, tok, new_idx]
             - return: new_idx
 
       - def:
@@ -210,11 +210,11 @@
           return: i32
           body:
             - if:
-                condition: { eq: [{ call: [<.name_index.contains, tok] }, 1] }
+                condition: { eq: [{ call: [<.name_index.has, tok] }, 1] }
                 then: [{ return: { call: [<.name_index.get, tok] } }]
             - decl: [new_idx, i32, <.name_vocab.len]
             - call: [<.name_vocab.push, tok]
-            - call: [<.name_index.put, tok, new_idx]
+            - call: [<.name_index.set, tok, new_idx]
             - return: new_idx
 
       - def:
@@ -223,11 +223,11 @@
           return: i32
           body:
             - if:
-                condition: { eq: [{ call: [<.et_index.contains, tok] }, 1] }
+                condition: { eq: [{ call: [<.et_index.has, tok] }, 1] }
                 then: [{ return: { call: [<.et_index.get, tok] } }]
             - decl: [new_idx, i32, <.et_vocab.len]
             - call: [<.et_vocab.push, tok]
-            - call: [<.et_index.put, tok, new_idx]
+            - call: [<.et_index.set, tok, new_idx]
             - return: new_idx
 
       # ── Convert comma-separated CSV column → list<i32> indices into vocab ─
@@ -474,7 +474,7 @@
                               # Build target tensors
                               - decl: [et_idx, i32, { at: [<.train_et_target, s_idx] }]
                               - decl: [et_target, tensor, { call: [tensor.zeros, 1, n_et] }]
-                              - call: [et_target.set, et_idx, 1.0]
+                              - idx: [et_target, et_idx, 1.0]
                               - decl: [tag_target, tensor, { call: [tensor.zeros, 1, n_tag] }]
                               - decl: [tag_ids, list<i32>, { at: [<.train_tag_ids, s_idx] }]
                               - decl: [n_t, i32, tag_ids.len]
@@ -483,7 +483,7 @@
                                   condition: { lt: [t_i, n_t] }
                                   body:
                                     - decl: [t_idx, i32, { at: [tag_ids, t_i] }]
-                                    - call: [tag_target.set, t_idx, 1.0]
+                                    - idx: [tag_target, t_idx, 1.0]
                                     - set: [t_i, { "+": [t_i, 1] }]
                               - decl: [yld_target, tensor, { call: [tensor.zeros, 1, n_yld] }]
                               - decl: [yld_ids, list<i32>, { at: [<.train_yield_ids, s_idx] }]
@@ -493,7 +493,7 @@
                                   condition: { lt: [y_i, n_y] }
                                   body:
                                     - decl: [y_idx, i32, { at: [yld_ids, y_i] }]
-                                    - call: [yld_target.set, y_idx, 1.0]
+                                    - idx: [yld_target, y_idx, 1.0]
                                     - set: [y_i, { "+": [y_i, 1] }]
                               - decl: [nm_target, tensor, { call: [tensor.zeros, 1, n_nm] }]
                               - decl: [nm_ids, list<i32>, { at: [<.train_name_ids, s_idx] }]
@@ -503,7 +503,7 @@
                                   condition: { lt: [n_i, n_n] }
                                   body:
                                     - decl: [n_idx, i32, { at: [nm_ids, n_i] }]
-                                    - call: [nm_target.set, n_idx, 1.0]
+                                    - idx: [nm_target, n_idx, 1.0]
                                     - set: [n_i, { "+": [n_i, 1] }]
                               # Forward each head
                               - decl: [et_logits,  tensor, { call: [<.et_head.forward_logits, hidden_et] }]
@@ -549,9 +549,9 @@
                               - call: [<.name_head.weight.zero_grad]
                               - call: [<.name_head.bias.zero_grad]
                               - call: [<.embedder.emb.zero_grad]
-                              - decl: [lv_var, f32, { call: [loss.get, 0] }]
+                              - decl: [lv_var, f32, { at: [loss, 0] }]
                               - set: [total_loss, { "+": [total_loss, lv_var] }]
-                              - set: [et_total, { "+": [et_total, { call: [et_loss.get, 0] }] }]
+                              - set: [et_total, { "+": [et_total, { at: [et_loss, 0] }] }]
                               - set: [n_trained, { "+": [n_trained, 1] }]
                         - set: [s_idx, { "+": [s_idx, 1] }]
                   - decl: [n_tf, f32, n_trained]
@@ -615,12 +615,12 @@
                         - decl: [hidden_et, tensor, { call: [<.et_body.encode_bag, in_ids] }]
                         - decl: [et_logits, tensor, { call: [<.et_head.forward_logits, hidden_et] }]
                         - decl: [bester,    i32, 0]
-                        - decl: [best_wert, f32, { call: [et_logits.get, 0] }]
+                        - decl: [best_wert, f32, { at: [et_logits, 0] }]
                         - decl: [e_idx, i32, 1]
                         - while:
                             condition: { lt: [e_idx, n_et] }
                             body:
-                              - decl: [wert, f32, { call: [et_logits.get, e_idx] }]
+                              - decl: [wert, f32, { at: [et_logits, e_idx] }]
                               - if:
                                   condition: { gt: [wert, best_wert] }
                                   then:
@@ -646,7 +646,7 @@
             - call: [log.info, "WorldEntityHead training starting…"]
             - decl: [umg, map<string:string>, { call: [sys.env] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_EPOCHEN"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_EPOCHEN"] }, 1] }
                 then:
                   - decl: [e_txt, string, { call: [umg.get, "DC_EPOCHEN"] }]
                   - set: [<.n_epochs, { call: [e_txt.parse_i32] }]

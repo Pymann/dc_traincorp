@@ -103,8 +103,8 @@
                       body:
                         - decl: [tin, i32, { call: [dat.token_bei, { "+": [beg, pdx] }] }]
                         - decl: [tso, i32, { call: [dat.token_bei, { "+": [{ "+": [beg, pdx] }, 1] }] }]
-                        - call: [ein_t.set, pdx, { cast: [tin, f32] }]
-                        - call: [soll_t.set, pdx, { cast: [tso, f32] }]
+                        - idx: [ein_t, pdx, { cast: [tin, f32] }]
+                        - idx: [soll_t, pdx, { cast: [tso, f32] }]
                         - set: [pdx, { "+": [pdx, 1] }]
                   - decl: [logits, tensor, { call: [mdl.vorwaerts, ein_t, npos] }]
                   - decl: [verlust, tensor, { call: [tensor.cross_entropy, logits, soll_t, npos] }]

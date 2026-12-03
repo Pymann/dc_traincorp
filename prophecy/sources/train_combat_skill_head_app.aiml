@@ -121,7 +121,7 @@
                             condition: { gt: [key.len, 0] }
                             then:
                               - if:
-                                  condition: { eq: [{ call: [<.embedder.vocab_index.contains, key] }, 1] }
+                                  condition: { eq: [{ call: [<.embedder.vocab_index.has, key] }, 1] }
                                   then:
                                     - decl: [tid, i32, { call: [<.embedder.vocab_index.get, key] }]
                                     - call: [out.push, tid]
@@ -134,11 +134,11 @@
           return: i32
           body:
             - if:
-                condition: { eq: [{ call: [<.skill_index.contains, sid] }, 1] }
+                condition: { eq: [{ call: [<.skill_index.has, sid] }, 1] }
                 then: [{ return: { call: [<.skill_index.get, sid] } }]
             - decl: [new_idx, i32, <.skill_vocab.len]
             - call: [<.skill_vocab.push, sid]
-            - call: [<.skill_index.put, sid, new_idx]
+            - call: [<.skill_index.set, sid, new_idx]
             - return: new_idx
 
       # ── Parse combat_skill_corpus.txt: collect rows with single skill-id label
@@ -302,7 +302,7 @@
                                   condition: { lt: [k_idx, n_sk] }
                                   body:
                                     - decl: [s_v, i32, { at: [sk_ids, k_idx] }]
-                                    - call: [target.set, s_v, 1.0]
+                                    - idx: [target, s_v, 1.0]
                                     - set: [k_idx, { "+": [k_idx, 1] }]
                               - decl: [hidden, tensor, { call: [<.backbone.encode_bag, ids] }]
                               - decl: [logits, tensor, { call: [<.combat_head.forward_logits, hidden] }]
@@ -327,7 +327,7 @@
                                     - call: [<.combat_head.bias.zero_grad]
                                     - call: [<.embedder.emb.zero_grad]
                                     - set: [im_stapel, 0]
-                              - decl: [lv_var, f32, { call: [loss.get, 0] }]
+                              - decl: [lv_var, f32, { at: [loss, 0] }]
                               - set: [total_loss, { "+": [total_loss, lv_var] }]
                               - set: [n_trained, { "+": [n_trained, 1] }]
                         - set: [pos_i, { "+": [pos_i, 1] }]
@@ -447,12 +447,12 @@
                         - decl: [hidden, tensor, { call: [<.backbone.encode_bag, ids] }]
                         - decl: [logits, tensor, { call: [<.combat_head.forward_logits, hidden] }]
                         - decl: [bester,    i32, 0]
-                        - decl: [best_wert, f32, { call: [logits.get, 0] }]
+                        - decl: [best_wert, f32, { at: [logits, 0] }]
                         - decl: [a_idx, i32, 1]
                         - while:
                             condition: { lt: [a_idx, n_aus] }
                             body:
-                              - decl: [wert, f32, { call: [logits.get, a_idx] }]
+                              - decl: [wert, f32, { at: [logits, a_idx] }]
                               - if:
                                   condition: { gt: [wert, best_wert] }
                                   then:
@@ -468,13 +468,13 @@
                               - decl: [soll_id, i32, { at: [sk_ids, k_idx] }]
                               - if: { condition: { eq: [soll_id, bester] }, then: [{ set: [drin, 1] }] }
                               # Rang = wie viele Ausgaben hoeher liegen.
-                              - decl: [soll_wert, f32, { call: [logits.get, soll_id] }]
+                              - decl: [soll_wert, f32, { at: [logits, soll_id] }]
                               - decl: [rang, i32, 0]
                               - decl: [r_idx, i32, 0]
                               - while:
                                   condition: { lt: [r_idx, n_aus] }
                                   body:
-                                    - if: { condition: { gt: [{ call: [logits.get, r_idx] }, soll_wert] }, then: [{ set: [rang, { "+": [rang, 1] }] }] }
+                                    - if: { condition: { gt: [{ at: [logits, r_idx] }, soll_wert] }, then: [{ set: [rang, { "+": [rang, 1] }] }] }
                                     - set: [r_idx, { "+": [r_idx, 1] }]
                               - if: { condition: { lt: [rang, rang_min] }, then: [{ set: [rang_min, rang] }] }
                               - set: [k_idx, { "+": [k_idx, 1] }]
@@ -504,22 +504,22 @@
           body:
             - decl: [umg, map<string:string>, { call: [sys.env] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_EPOCHEN"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_EPOCHEN"] }, 1] }
                 then:
                   - decl: [e_txt, string, { call: [umg.get, "DC_EPOCHEN"] }]
                   - set: [<.n_epochs, { call: [e_txt.parse_i32] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_LR"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_LR"] }, 1] }
                 then:
                   - decl: [l_txt, string, { call: [umg.get, "DC_LR"] }]
                   - set: [<.learn_rate, { call: [l_txt.parse_f32] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_STAPEL"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_STAPEL"] }, 1] }
                 then:
                   - decl: [st_txt, string, { call: [umg.get, "DC_STAPEL"] }]
                   - set: [<.stapel, { call: [st_txt.parse_i32] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "CSK_EMB_MIT"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "CSK_EMB_MIT"] }, 1] }
                 then:
                   - set: [<.emb_mit, 1]
                   - call: [log.info, "Einbettung wird MITtrainiert (CSK_EMB_MIT) -> '${kampf_emb_name}'"]

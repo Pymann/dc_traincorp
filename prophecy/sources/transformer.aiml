@@ -127,7 +127,7 @@
           args: [[idx, i32]]
           return: tensor
           body:
-            - return: { call: [<.par.get, idx] }
+            - return: { at: [<.par, idx] }
 
       - def:
           name: init
@@ -194,25 +194,25 @@
           args: [[xin, tensor], [lix, i32]]
           return: tensor
           body:
-            - decl: [gm1, tensor, { call: [<.hol, { call: [<.l_g1.get, lix] }] }]
-            - decl: [bt1, tensor, { call: [<.hol, { call: [<.l_b1.get, lix] }] }]
+            - decl: [gm1, tensor, { call: [<.hol, { at: [<.l_g1, lix] }] }]
+            - decl: [bt1, tensor, { call: [<.hol, { at: [<.l_b1, lix] }] }]
             - decl: [nr1, tensor, { call: [tensor.layer_norm, xin, gm1, bt1, <.eps] }]
-            - decl: [wqq, tensor, { call: [<.hol, { call: [<.l_wq.get, lix] }] }]
-            - decl: [wkk, tensor, { call: [<.hol, { call: [<.l_wk.get, lix] }] }]
-            - decl: [wvv, tensor, { call: [<.hol, { call: [<.l_wv.get, lix] }] }]
-            - decl: [woo, tensor, { call: [<.hol, { call: [<.l_wo.get, lix] }] }]
+            - decl: [wqq, tensor, { call: [<.hol, { at: [<.l_wq, lix] }] }]
+            - decl: [wkk, tensor, { call: [<.hol, { at: [<.l_wk, lix] }] }]
+            - decl: [wvv, tensor, { call: [<.hol, { at: [<.l_wv, lix] }] }]
+            - decl: [woo, tensor, { call: [<.hol, { at: [<.l_wo, lix] }] }]
             - decl: [att, tensor, { call: [tensor.fused_mha, nr1, wqq, wkk, wvv, woo, <.n_kopf, <.d_modell] }]
             - decl: [rs1, tensor, { call: [tensor.add, xin, att] }]
-            - decl: [gm2, tensor, { call: [<.hol, { call: [<.l_g2.get, lix] }] }]
-            - decl: [bt2, tensor, { call: [<.hol, { call: [<.l_b2.get, lix] }] }]
+            - decl: [gm2, tensor, { call: [<.hol, { at: [<.l_g2, lix] }] }]
+            - decl: [bt2, tensor, { call: [<.hol, { at: [<.l_b2, lix] }] }]
             - decl: [nr2, tensor, { call: [tensor.layer_norm, rs1, gm2, bt2, <.eps] }]
-            - decl: [ww1, tensor, { call: [<.hol, { call: [<.l_w1.get, lix] }] }]
-            - decl: [cc1, tensor, { call: [<.hol, { call: [<.l_c1.get, lix] }] }]
+            - decl: [ww1, tensor, { call: [<.hol, { at: [<.l_w1, lix] }] }]
+            - decl: [cc1, tensor, { call: [<.hol, { at: [<.l_c1, lix] }] }]
             - decl: [hd1, tensor, { call: [tensor.matmul, nr2, ww1] }]
             - decl: [hd2, tensor, { call: [tensor.add, hd1, cc1] }]
             - decl: [hd3, tensor, { call: [tensor.gelu, hd2] }]
-            - decl: [ww2, tensor, { call: [<.hol, { call: [<.l_w2.get, lix] }] }]
-            - decl: [cc2, tensor, { call: [<.hol, { call: [<.l_c2.get, lix] }] }]
+            - decl: [ww2, tensor, { call: [<.hol, { at: [<.l_w2, lix] }] }]
+            - decl: [cc2, tensor, { call: [<.hol, { at: [<.l_c2, lix] }] }]
             - decl: [hd4, tensor, { call: [tensor.matmul, hd3, ww2] }]
             - decl: [hd5, tensor, { call: [tensor.add, hd4, cc2] }]
             - return: { call: [tensor.add, rs1, hd5] }
@@ -270,9 +270,9 @@
             - while:
                 condition: { lt: [idx, <.par.len] }
                 body:
-                  - decl: [prm, tensor, { call: [<.par.get, idx] }]
-                  - decl: [mtn, tensor, { call: [<.mom.get, idx] }]
-                  - decl: [vtn, tensor, { call: [<.vel.get, idx] }]
+                  - decl: [prm, tensor, { at: [<.par, idx] }]
+                  - decl: [mtn, tensor, { at: [<.mom, idx] }]
+                  - decl: [vtn, tensor, { at: [<.vel, idx] }]
                   - call: [tensor.adam_step, prm, mtn, vtn, lrn, <.adam_b1, <.adam_b2, <.adam_eps, <.schritt_nr]
                   - call: [prm.zero_grad]
                   - set: [idx, { "+": [idx, 1] }]
@@ -288,7 +288,7 @@
             - while:
                 condition: { lt: [idx, <.par.len] }
                 body:
-                  - decl: [prm, tensor, { call: [<.par.get, idx] }]
+                  - decl: [prm, tensor, { at: [<.par, idx] }]
                   - decl: [grd, tensor, { call: [prm.grad] }]
                   - if: { condition: { neq: [grd, null] }, then: [{ set: [zhl, { "+": [zhl, 1] }] }] }
                   - set: [idx, { "+": [idx, 1] }]
@@ -303,7 +303,7 @@
             - while:
                 condition: { lt: [idx, <.par.len] }
                 body:
-                  - decl: [prm, tensor, { call: [<.par.get, idx] }]
+                  - decl: [prm, tensor, { at: [<.par, idx] }]
                   - decl: [key, string, { at: [<.nam, idx] }]
                   - call: [tensor.save, prm, <.speicher, key]
                   - set: [idx, { "+": [idx, 1] }]

@@ -121,12 +121,12 @@
           name: bump_domain
           args: [[dom_str, string]]
           body:
-            - decl: [had_key, i32, { call: [<.domain_counts.contains, dom_str] }]
+            - decl: [had_key, i32, { call: [<.domain_counts.has, dom_str] }]
             - if:
                 condition: { neq: [had_key, 1] }
                 then: [{ call: [<.domain_order.push, dom_str] }]
             - decl: [cur, i32, { call: [<.domain_counts.get, dom_str] }]
-            - call: [<.domain_counts.put, dom_str, { "+": [cur, 1] }]
+            - call: [<.domain_counts.set, dom_str, { "+": [cur, 1] }]
 
       - def:
           name: process_file

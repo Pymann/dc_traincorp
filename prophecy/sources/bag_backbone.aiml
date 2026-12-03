@@ -56,8 +56,8 @@
                 condition: { lt: [idx, n_ids] }
                 body:
                   - decl: [tid, i32, { at: [bag_ids, idx] }]
-                  - decl: [cur, f32, { call: [bag.get, tid] }]
-                  - call: [bag.set, tid, { "+": [cur, inv_n] }]
+                  - decl: [cur, f32, { at: [bag, tid] }]
+                  - idx: [bag, tid, { "+": [cur, inv_n] }]
                   - set: [idx, { "+": [idx, 1] }]
             - decl: [mean_e, tensor, { call: [tensor.matmul, bag, <.foundation.emb] }]
             - decl: [h1_tn,     tensor, { call: [tensor.matmul, mean_e, <.weight_1] }]
@@ -95,8 +95,8 @@
                             condition: { lt: [h_idx, <.hidden_dim] }
                             body:
                               - if:
-                                  condition: { gt: [{ call: [hid.get, h_idx] }, 0.0] }
-                                  then: [{ call: [gefeuert.set, h_idx, 1.0] }]
+                                  condition: { gt: [{ at: [hid, h_idx] }, 0.0] }
+                                  then: [{ idx: [gefeuert, h_idx, 1.0] }]
                               - set: [h_idx, { "+": [h_idx, 1] }]
                         - set: [gesehen, { "+": [gesehen, 1] }]
             - decl: [wach, i32, 0]
@@ -105,7 +105,7 @@
                 condition: { lt: [h_idx, <.hidden_dim] }
                 body:
                   - if:
-                      condition: { gt: [{ call: [gefeuert.get, h_idx] }, 0.5] }
+                      condition: { gt: [{ at: [gefeuert, h_idx] }, 0.5] }
                       then: [{ set: [wach, { "+": [wach, 1] }] }]
                   - set: [h_idx, { "+": [h_idx, 1] }]
             - return: wach

@@ -15,11 +15,11 @@
     body:
       - if: { condition: { eq: [art.len, 0] }, then: [{ return: 0 }] }
       - if:
-          condition: { eq: [{ call: [arten_zahl.contains, art] }, 0] }
+          condition: { eq: [{ call: [arten_zahl.has, art] }, 0] }
           then:
-            - call: [arten_zahl.put, art, 1]
+            - call: [arten_zahl.set, art, 1]
             - call: [arten_reihe.push, art]
-          else: [{ call: [arten_zahl.put, art, { "+": [{ call: [arten_zahl.get, art] }, 1] }] }]
+          else: [{ call: [arten_zahl.set, art, { "+": [{ call: [arten_zahl.get, art] }, 1] }] }]
 
 - def:
     name: zeige_zaehlung

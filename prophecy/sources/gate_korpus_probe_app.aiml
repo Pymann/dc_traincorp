@@ -97,14 +97,14 @@
             - decl: [aufg, string, { call: [erz.fge.wort, erst] }]
             - decl: [zahl_a, i32, 0]
             - if:
-                condition: { eq: [{ call: [je_aufgabe.contains, aufg] }, 1] }
+                condition: { eq: [{ call: [je_aufgabe.has, aufg] }, 1] }
                 then: [{ set: [zahl_a, { call: [je_aufgabe.get, aufg] }] }]
                 # Ohne das `put` wandert dieselbe Aufgabe bei jeder nicht
                 # abgetasteten Folge erneut in die Liste -- 30 gleiche Zeilen
                 # im Bericht.
                 else:
                   - call: [a_reihe.push, aufg]
-                  - call: [je_aufgabe.put, aufg, 0]
+                  - call: [je_aufgabe.set, aufg, 0]
             # Je Aufgabe 300 Folgen -- genug, um einen Regelfehler zu zeigen.
             - decl: [schritt, i32, s_kpf]
             - if: { condition: { lt: [sdx, ende_frt] }, then: [{ set: [schritt, s_frt] }] }
@@ -113,7 +113,7 @@
             - if:
                 condition: { "&&": [{ lt: [zahl_a, 300] }, { eq: [{ "%": [sdx, schritt] }, 0] }] }
                 then:
-                  - call: [je_aufgabe.put, aufg, { "+": [zahl_a, 1] }]
+                  - call: [je_aufgabe.set, aufg, { "+": [zahl_a, 1] }]
                   - decl: [ids, list<i32>]
                   - decl: [pdx, i32, 0]
                   - while:
@@ -127,21 +127,21 @@
                       then:
                         - decl: [g_alt, i32, 0]
                         - if:
-                            condition: { eq: [{ call: [gut.contains, aufg] }, 1] }
+                            condition: { eq: [{ call: [gut.has, aufg] }, 1] }
                             then: [{ set: [g_alt, { call: [gut.get, aufg] }] }]
-                        - call: [gut.put, aufg, { "+": [g_alt, 1] }]
+                        - call: [gut.set, aufg, { "+": [g_alt, 1] }]
                       else:
                         - set: [schlecht, { "+": [schlecht, 1] }]
                         - decl: [grd, string, "${aufg}: ${erz.grund}"]
                         - if:
-                            condition: { eq: [{ call: [gruende.contains, grd] }, 0] }
+                            condition: { eq: [{ call: [gruende.has, grd] }, 0] }
                             then:
-                              - call: [gruende.put, grd, 1]
+                              - call: [gruende.set, grd, 1]
                               - call: [g_reihe.push, grd]
                               - if:
                                   condition: { le: [g_reihe.len, 3] }
                                   then: [{ call: [log.info, "  abgelehnt: ${{ call: [erz.lesbar, ids] }}"] }]
-                            else: [{ call: [gruende.put, grd, { "+": [{ call: [gruende.get, grd] }, 1] }] }]
+                            else: [{ call: [gruende.set, grd, { "+": [{ call: [gruende.get, grd] }, 1] }] }]
             - set: [sdx, { "+": [sdx, 1] }]
 
       - decl: [adx, i32, 0]
@@ -152,7 +152,7 @@
             - decl: [a_ges, i32, { call: [je_aufgabe.get, anm] }]
             - decl: [a_gut, i32, 0]
             - if:
-                condition: { eq: [{ call: [gut.contains, anm] }, 1] }
+                condition: { eq: [{ call: [gut.has, anm] }, 1] }
                 then: [{ set: [a_gut, { call: [gut.get, anm] }] }]
             - call: [log.info, "${anm}: ${a_gut} von ${a_ges} Trainingsfolgen angenommen"]
             - set: [adx, { "+": [adx, 1] }]

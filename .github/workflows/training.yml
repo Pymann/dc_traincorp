@@ -31,8 +31,8 @@ on:
         type: boolean
         default: false
       aiml_version:
-        description: "aiml aus kontor: generic/aiml/<das>/ -- latest (letztes Release), ein Tag wie v1.0.2.7 oder ein Commit"
-        default: latest
+        description: "aiml aus kontor: generic/aiml/<das>/ -- ein v2-Tag wie v2.0.0.8 oder ein masterv2-Commit (nicht latest: das ist die v1-Reihe)"
+        default: v2.0.0.8
       kontor:
         description: "Modelle nach kontor hochladen (braucht die Geheimnisse KONTOR_*)"
         type: boolean
@@ -75,8 +75,10 @@ jobs:
         shell: bash
     env:
       # Welcher aiml-Stand aus kontor geladen wird (siehe Schritt "aiml aus
-      # kontor holen").  Gebaut wird aiml hier nicht mehr.
-      AIML_VERSION: ${{ inputs.aiml_version || 'latest' }}
+      # kontor holen").  Gebaut wird aiml hier nicht mehr.  Seit 03.12.2026
+      # spricht dieser Baum aiml v2 (spec/71); `latest` zeigt in kontor immer
+      # auf die v1-Reihe und ist darum abgewiesen.
+      AIML_VERSION: ${{ inputs.aiml_version || 'v2.0.0.8' }}
       SCHRITTE: ${{ inputs.schritte }}
 
     steps:
@@ -139,7 +141,8 @@ jobs:
       # .github/workflows/ci.yml, Schritt "Put the bundle into kontor"):
       # das Paket aus `tools/ci/package_release.sh`, als Venv (bin/ lib/ env)
       # unter generic/aiml/<commit>/, bei einem v*-Tag zusaetzlich unter
-      # generic/aiml/<tag>/ und generic/aiml/latest/.  Erst nach allen
+      # generic/aiml/<tag>/ und -- nur fuer die v1-Reihe -- unter
+      # generic/aiml/latest/.  v2-Tags verschieben `latest/` nie.  Erst nach allen
       # Pruefungen der aiml-CI -- was hier ankommt, ist getestet.
       #
       # Bis 26.11.2026 baute dieser Workflow aiml selbst, wenn der Stand
@@ -151,6 +154,10 @@ jobs:
           KONTOR_TOKEN: ${{ secrets.KONTOR_TOKEN }}
         run: |
           set -eu
+          case "$AIML_VERSION" in
+            latest|v1*) echo "AIML_VERSION='$AIML_VERSION' ist nicht erlaubt: dieser Baum braucht die v2-Reihe (zuletzt v2.0.0.8)."
+                        echo "\`latest\` ist in kontor immer die v1-Reihe."; exit 1 ;;
+          esac
           ziel="$KONTOR_URL/generic/aiml/${AIML_VERSION}/aiml-x86_64-linux.tar.gz"
           curl --silent --show-error --fail-with-body --max-time 900 \
                --cacert .werkzeug/kontor-ca.crt \

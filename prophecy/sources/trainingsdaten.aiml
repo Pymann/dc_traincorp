@@ -68,7 +68,7 @@
                                   condition: { ge: [rsp.len, 7] }
                                   then:
                                     - decl: [rid_roh, string, { at: [rsp, 1] }]
-                                    - call: [rez_nach_id.put, { call: [rid_roh.trim] }, rzl]
+                                    - call: [rez_nach_id.set, { call: [rid_roh.trim] }, rzl]
                         - set: [rpos, { "+": [rpos, 1] }]
             - decl: [pos, i32, 0]
             - while:
@@ -90,7 +90,7 @@
                                     - decl: [rid2_roh, string, { at: [spl, 2] }]
                                     - decl: [rid2, string, { call: [rid2_roh.trim] }]
                                     - if:
-                                        condition: { eq: [{ call: [rez_nach_id.contains, rid2] }, 1] }
+                                        condition: { eq: [{ call: [rez_nach_id.has, rid2] }, 1] }
                                         then:
                                           - decl: [rzl2, string, { call: [rez_nach_id.get, rid2] }]
                                           - call: [<.anfuegen, { call: [fge.kodiere_rezept, bag, rzl2] }]

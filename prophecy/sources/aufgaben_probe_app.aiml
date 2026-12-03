@@ -34,11 +34,11 @@
                       then:
                         - decl: [art, string, { call: [erz.abschnitt_text, fls, "<art>"] }]
                         - if:
-                            condition: { eq: [{ call: [zahl.contains, art] }, 0] }
+                            condition: { eq: [{ call: [zahl.has, art] }, 0] }
                             then:
-                              - call: [zahl.put, art, 1]
+                              - call: [zahl.set, art, 1]
                               - call: [reihe.push, art]
-                            else: [{ call: [zahl.put, art, { "+": [{ call: [zahl.get, art] }, 1] }] }]
+                            else: [{ call: [zahl.set, art, { "+": [{ call: [zahl.get, art] }, 1] }] }]
             - decl: [aus, string, ""]
             - decl: [pos, i32, 0]
             - while:
@@ -87,18 +87,18 @@
                 then:
                   - set: [gueltig, { "+": [gueltig, 1] }]
                   - if:
-                      condition: { eq: [{ call: [gesehen.contains, txt] }, 0] }
+                      condition: { eq: [{ call: [gesehen.has, txt] }, 0] }
                       then:
-                        - call: [gesehen.put, txt, 1]
+                        - call: [gesehen.set, txt, 1]
                         - set: [verschieden, { "+": [verschieden, 1] }]
                 else:
                   - decl: [grd, string, erz.grund]
                   - if:
-                      condition: { eq: [{ call: [gruende.contains, grd] }, 0] }
+                      condition: { eq: [{ call: [gruende.has, grd] }, 0] }
                       then:
-                        - call: [gruende.put, grd, 1]
+                        - call: [gruende.set, grd, 1]
                         - call: [g_reihe.push, grd]
-                      else: [{ call: [gruende.put, grd, { "+": [{ call: [gruende.get, grd] }, 1] }] }]
+                      else: [{ call: [gruende.set, grd, { "+": [{ call: [gruende.get, grd] }, 1] }] }]
             - if:
                 condition: { eq: [ist_ent, 1] }
                 then:

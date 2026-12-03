@@ -101,7 +101,7 @@
           access: public
           args: [[wort, string], [andere, string]]
           body:
-            - call: [<.gegen.put, wort, andere]
+            - call: [<.gegen.set, wort, andere]
 
       - def:
           name: gegensaetze
@@ -135,7 +135,7 @@
           args: [[wort, string], [marken, list<string>]]
           return: i32
           body:
-            - if: { condition: { eq: [{ call: [<.gegen.contains, wort] }, 0] }, then: [{ return: 1 }] }
+            - if: { condition: { eq: [{ call: [<.gegen.has, wort] }, 0] }, then: [{ return: 1 }] }
             - decl: [feind_text, string, { call: [<.gegen.get, wort] }]
             - decl: [feinde, list<string>, { call: [feind_text.split, " "] }]
             - decl: [idx, i32, 0]

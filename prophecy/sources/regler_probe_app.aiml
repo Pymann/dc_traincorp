@@ -74,9 +74,9 @@
                         - set: [treu, { "+": [treu, { call: [beutel_treue, beutel, mtx] }] }]
                   - decl: [txt, string, { call: [erz.lesbar, fls] }]
                   - if:
-                      condition: { eq: [{ call: [gesehen.contains, txt] }, 0] }
+                      condition: { eq: [{ call: [gesehen.has, txt] }, 0] }
                       then:
-                        - call: [gesehen.put, txt, 1]
+                        - call: [gesehen.set, txt, 1]
                         - set: [verschieden, { "+": [verschieden, 1] }]
                 else:
                   - if:

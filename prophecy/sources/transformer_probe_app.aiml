@@ -18,7 +18,7 @@
       - while:
           condition: { lt: [idx, lng] }
           body:
-            - call: [ids.set, idx, { cast: [{ "+": [idx, 2] }, f32] }]
+            - idx: [ids, idx, { cast: [{ "+": [idx, 2] }, f32] }]
             - set: [idx, { "+": [idx, 1] }]
       - call: [log.info, "probe: ids gebaut, ndim=${ids.ndim}"]
       - call: [tensor.begin_graph]
@@ -27,7 +27,7 @@
       - decl: [lg1, i32, { call: [logits.shape, 1] }]
       - call: [log.info, "probe: vorwaerts -> ${lg0}x${lg1} (soll ${lng}x5399)"]
       - decl: [soll, tensor, { call: [tensor.zeros, lng] }]
-      - call: [soll.set, 0, 7.0]
+      - idx: [soll, 0, 7.0]
       - decl: [vrl, tensor, { call: [tensor.cross_entropy, logits, soll, lng] }]
       - decl: [vwt, f32, { call: [vrl.item] }]
       - call: [log.info, "probe: verlust=${vwt}"]

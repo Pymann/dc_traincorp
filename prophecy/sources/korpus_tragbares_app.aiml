@@ -218,7 +218,7 @@
                             condition: { gt: [ovp.len, 0] }
                             then:
                               - decl: [out_nm, string, { at: [ovp, 0] }]
-                              - call: [raus.put, out_nm, 1]
+                              - call: [raus.set, out_nm, 1]
 
 # Ein Typ: so viele Rezepte schreiben, bis `ziel` erreicht ist.
 - def:
@@ -246,11 +246,11 @@
             - set: [idx, { "+": [idx, 1] }]
             - decl: [name, string, { call: [roh_nm.trim] }]
             - decl: [kopf, i32, { call: [name.starts_with, "#"] }]
-            - decl: [schon, i32, { call: [belegt.contains, name] }]
+            - decl: [schon, i32, { call: [belegt.has, name] }]
             - if:
                 condition: { "&&": [{ gt: [name.len, 2] }, { "&&": [{ eq: [kopf, 0] }, { eq: [schon, 0] }] }] }
                 then:
-                  - call: [belegt.put, name, 1]
+                  - call: [belegt.set, name, 1]
                   - decl: [arten, string, { call: [stoffe_fuer_typ, typ, gemacht] }]
                   - decl: [eimer, string, { call: [eimer_aus, arten] }]
                   - decl: [rid, string, "recipe-bench-${typ}-${name}"]

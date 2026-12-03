@@ -246,7 +246,7 @@
             - decl: [eins, tensor, { call: [tensor.ones, 1, 1] }]
             - decl: [mit_eins, tensor, { call: [tensor.concat, aktiv, eins, 1] }]
             - decl: [raus, tensor, { call: [tensor.matmul, mit_eins, <.kopf_w2] }]
-            - return: { call: [raus.get, 0] }
+            - return: { at: [raus, 0] }
 
       # Durchgriffe fuer das Encoder-Training.  Der Kopf bleibt der
       # Eigentuemer des Modells; der Trainer sagt nur, wann ein Schritt faellt
@@ -284,7 +284,7 @@
             - while:
                 condition: { lt: [idx, ids.len] }
                 body:
-                  - call: [ids_t.set, idx, { cast: [{ at: [ids, idx] }, f32] }]
+                  - idx: [ids_t, idx, { cast: [{ at: [ids, idx] }, f32] }]
                   - set: [idx, { "+": [idx, 1] }]
             - decl: [lage, tensor, { call: [<.mdl.verborgen, ids_t, ids.len] }]
             # MITTEL ueber alle Stellen, nicht nur die letzte: die letzte
@@ -298,7 +298,7 @@
             - while:
                 condition: { lt: [mdx, ids.len] }
                 body:
-                  - call: [mittler.set, mdx, teil]
+                  - idx: [mittler, mdx, teil]
                   - set: [mdx, { "+": [mdx, 1] }]
             - decl: [mittel, tensor, { call: [tensor.matmul, mittler, lage] }]
             - decl: [letzte, tensor, { call: [tensor.slice, lage, 0, { "-": [ids.len, 1] }, 1] }]

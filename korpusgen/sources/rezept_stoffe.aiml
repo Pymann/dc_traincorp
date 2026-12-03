@@ -66,7 +66,7 @@
                   - if:
                       condition: { "&&": [{ gt: [wort.len, 0] }, { gt: [rest.len, 0] }] }
                       then:
-                        - call: [ziel.put, wort, rest]
+                        - call: [ziel.set, wort, rest]
                         - call: [folge.push, wort]
       - return: folge.len
 
@@ -120,13 +120,13 @@
                       body:
                         - decl: [eins, string, { at: [namen, ndx] }]
                         - set: [ndx, { "+": [ndx, 1] }]
-                        - call: [<.heimat.put, eins, art]
+                        - call: [<.heimat.set, eins, art]
                         - call: [<.alle_namen.push, eins]
                         - if:
                             condition: { eq: [als_text.len, 0] }
                             then: [{ set: [als_text, eins] }]
                             else: [{ set: [als_text, "${als_text}, ${eins}"] }]
-                  - call: [<.je_art.put, art, als_text]
+                  - call: [<.je_art.set, art, als_text]
             - decl: [kochzahl, i32, { call: [regeln_lesen, "prophecy/data/rules/kochzutaten.txt", <.koch, <.koch_folge] }]
             - if:
                 condition: { eq: [kochzahl, 0] }
@@ -144,7 +144,7 @@
           return: list<string>
           body:
             - decl: [raus, list<string>]
-            - if: { condition: { eq: [{ call: [<.je_art.contains, art] }, 0] }, then: [{ return: raus }] }
+            - if: { condition: { eq: [{ call: [<.je_art.has, art] }, 0] }, then: [{ return: raus }] }
             - return: { call: [topf_teile, { call: [<.je_art.get, art] }] }
 
       # Das Handwerk, das diesen Ausgabetyp mit diesem Werkzeug macht.
@@ -217,7 +217,7 @@
                               - set: [mdx, { "+": [mdx, 1] }]
                               - decl: [seine, string, ""]
                               - if:
-                                  condition: { neq: [{ call: [<.heimat.contains, eins] }, 0] }
+                                  condition: { neq: [{ call: [<.heimat.has, eins] }, 0] }
                                   then: [{ set: [seine, { call: [<.heimat.get, eins] }] }]
                               - if:
                                   condition: { eq: [seine, art] }
@@ -246,7 +246,7 @@
                         - set: [kdx, { "+": [kdx, 1] }]
                         - decl: [seine, string, ""]
                         - if:
-                            condition: { neq: [{ call: [<.heimat.contains, eins] }, 0] }
+                            condition: { neq: [{ call: [<.heimat.has, eins] }, 0] }
                             then: [{ set: [seine, { call: [<.heimat.get, eins] }] }]
                         - if: { condition: { eq: [seine, art] }, then: [{ call: [erste.push, eins] }] }
                   - decl: [erste_gem, list<string>, { call: [<.zie.mischen, erste] }]
@@ -415,7 +415,7 @@
                   - decl: [art, string, { call: [<.art_von, eintrag] }]
                   - decl: [wunsch, i32, { call: [<.menge_von, eintrag] }]
                   - if:
-                      condition: { eq: [{ call: [<.je_art.contains, art] }, 0] }
+                      condition: { eq: [{ call: [<.je_art.has, art] }, 0] }
                       then: [{ call: [log.warn, "stoffe: '${art}' ist keine Art -- Eintrag bleibt"] }]
                   # Eine Leitzutat deckt den Posten ihrer Art mit ab.
                   - decl: [schon, i32, 0]
@@ -427,7 +427,7 @@
                         - set: [sdy, { "+": [sdy, 1] }]
                         - decl: [seine, string, ""]
                         - if:
-                            condition: { neq: [{ call: [<.heimat.contains, hat] }, 0] }
+                            condition: { neq: [{ call: [<.heimat.has, hat] }, 0] }
                             then: [{ set: [seine, { call: [<.heimat.get, hat] }] }]
                         - if: { condition: { eq: [seine, art] }, then: [{ set: [schon, { "+": [schon, 1] }] }] }
                   - set: [wunsch, { "-": [wunsch, schon] }]
@@ -436,7 +436,7 @@
                   # `liquid` traegt sonst Teer, `animal` Hufe und Kaeferfluegel.
                   - if:
                       condition: { "&&": [{ eq: [ist_kueche, 1] },
-                                          { neq: [{ call: [<.koch.contains, art] }, 0] }] }
+                                          { neq: [{ call: [<.koch.has, art] }, 0] }] }
                       then:
                         - decl: [er_roh, string, { call: [<.koch.get, art] }]
                         - set: [topf, { call: [<.zie.mischen, { call: [topf_teile, er_roh] }] }]
@@ -500,7 +500,7 @@
                   - decl: [nehm, string, wort]
                   - if:
                       condition: { "&&": [{ gt: [wort.len, 0] },
-                                          { neq: [{ call: [<.je_art.contains, wort] }, 0] }] }
+                                          { neq: [{ call: [<.je_art.has, wort] }, 0] }] }
                       then:
                         - decl: [wahl, string, { at: [stoffe, { "%": [naechster, stoffe.len] }] }]
                         - set: [naechster, { "+": [naechster, 1] }]
@@ -561,7 +561,7 @@
                                     - decl: [mrk, string, { call: [marke_roh.trim] }]
                                     - decl: [wtx, string, { call: [wkz_roh.trim] }]
                                     - set: [neue, "recipe | ${ken} | ${aus} | ${mrk} | ${neu_stoff} | ${wtx} | ${typ}"]
-                                    - call: [<.rez_stoffe.put, ken, neu_stoff]
+                                    - call: [<.rez_stoffe.set, ken, neu_stoff]
                                     - set: [<.zeilen, { "+": [<.zeilen, 1] }]
                                   else: [{ set: [<.leer, { "+": [<.leer, 1] }] }]
                   - call: [raus.push, neue]
@@ -591,7 +591,7 @@
                               - decl: [rest_roh, string, { at: [spalten, 3] }]
                               - decl: [ken_s, string, { call: [ken_roh.trim] }]
                               - if:
-                                  condition: { neq: [{ call: [<.rez_stoffe.contains, ken_s] }, 0] }
+                                  condition: { neq: [{ call: [<.rez_stoffe.has, ken_s] }, 0] }
                                   then:
                                     - decl: [neue_ein, string, { call: [<.eingabe_ersetzen, ein_roh, ken_s] }]
                                     - if:

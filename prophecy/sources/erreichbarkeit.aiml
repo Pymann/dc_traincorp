@@ -108,7 +108,7 @@
                       condition: { lt: [wpos, liste.len] }
                       body:
                         - decl: [name, string, { call: [<.vereinheitlichen, { at: [liste, wpos] }] }]
-                        - call: [<.habe.put, name, 1]
+                        - call: [<.habe.set, name, 1]
                         - set: [zahl, { "+": [zahl, 1] }]
                         - set: [wpos, { "+": [wpos, 1] }]
                   - set: [pos, { "+": [pos, 1] }]
@@ -120,9 +120,9 @@
           args: []
           body:
             # sources/client/starter_pool.aiml vergibt diese drei.
-            - call: [<.habe.put, "hammer", 1]
-            - call: [<.habe.put, "cooking_pot", 1]
-            - call: [<.habe.put, "rune_stylus", 1]
+            - call: [<.habe.set, "hammer", 1]
+            - call: [<.habe.set, "cooking_pot", 1]
+            - call: [<.habe.set, "rune_stylus", 1]
 
       # Verlangt dieses Rezept nur Werkzeuge, die die Kreatur hat?
       - def:
@@ -138,7 +138,7 @@
                 condition: { lt: [pos, teile.len] }
                 body:
                   - decl: [name, string, { call: [<.vereinheitlichen, { at: [teile, pos] }] }]
-                  - if: { condition: { eq: [{ call: [<.habe.contains, name] }, 0] }, then: [{ return: 0 }] }
+                  - if: { condition: { eq: [{ call: [<.habe.has, name] }, 0] }, then: [{ return: 0 }] }
                   - set: [pos, { "+": [pos, 1] }]
             - return: 1
 
@@ -161,16 +161,16 @@
                       body:
                         - decl: [kennung, string, { at: [<.rezept_ids, pos] }]
                         - if:
-                            condition: { eq: [{ call: [<.machbar.contains, kennung] }, 0] }
+                            condition: { eq: [{ call: [<.machbar.has, kennung] }, 0] }
                             then:
                               - if:
                                   condition: { eq: [{ call: [<.alles_zur_hand, { at: [<.werkzeuge, pos] }] }, 1] }
                                   then:
-                                    - call: [<.machbar.put, kennung, 1]
+                                    - call: [<.machbar.set, kennung, 1]
                                     - set: [neues, { "+": [neues, 1] }]
                                     - if:
                                         condition: { eq: [{ at: [<.arten, pos] }, "tool"] }
-                                        then: [{ call: [<.habe.put, { at: [<.ausgaben, pos] }, 1] }]
+                                        then: [{ call: [<.habe.set, { at: [<.ausgaben, pos] }, 1] }]
                         - set: [pos, { "+": [pos, 1] }]
                   - if: { condition: { eq: [neues, 0] }, then: [{ return: <.machbar.len }] }
             - return: <.machbar.len
@@ -184,7 +184,7 @@
           return: i32
           body:
             - decl: [ein, string, { call: [<.vereinheitlichen, name] }]
-            - return: { call: [<.habe.contains, ein] }
+            - return: { call: [<.habe.has, ein] }
 
       # Was bleibt unerreichbar, und woran liegt es?
       # ── Fundamente des Rezept-Korpus (Plan Punkt 3) ────────────────────
@@ -219,7 +219,7 @@
                   - decl: [wort, string, { call: [roh.trim] }]
                   - if:
                       condition: { "&&": [{ gt: [wort.len, 0] }, { neq: [{ call: [wort.starts_with, "#"] }, 1] }] }
-                      then: [{ call: [<.starter.put, { call: [<.vereinheitlichen, wort] }, 1] }]
+                      then: [{ call: [<.starter.set, { call: [<.vereinheitlichen, wort] }, 1] }]
             - return: <.starter.len
 
       - def:
@@ -250,7 +250,7 @@
                               - decl: [fund_roh, string, { at: [spalten, 3] }]
                               - decl: [fund, string, { call: [<.vereinheitlichen, fund_roh] }]
                               - if:
-                                  condition: { "&&": [{ gt: [fund.len, 0] }, { eq: [{ call: [<.starter.contains, fund] }, 0] }] }
+                                  condition: { "&&": [{ gt: [fund.len, 0] }, { eq: [{ call: [<.starter.has, fund] }, 0] }] }
                                   then:
                                     - set: [fremd, { "+": [fremd, 1] }]
                                     - if:
@@ -274,7 +274,7 @@
                 body:
                   - decl: [kennung, string, { at: [<.rezept_ids, pos] }]
                   - if:
-                      condition: { eq: [{ call: [<.machbar.contains, kennung] }, 0] }
+                      condition: { eq: [{ call: [<.machbar.has, kennung] }, 0] }
                       then:
                         - set: [offen, { "+": [offen, 1] }]
                         - if:

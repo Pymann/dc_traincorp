@@ -46,7 +46,7 @@
                       condition: { ge: [spl.len, 7] }
                       then:
                         - decl: [rid_roh, string, { at: [spl, 1] }]
-                        - call: [rez_nach_id.put, { call: [rid_roh.trim] }, zle]
+                        - call: [rez_nach_id.set, { call: [rid_roh.trim] }, zle]
             - set: [pos, { "+": [pos, 1] }]
       - decl: [zahl_r, i32, 0]
       - set: [pos, 0]
@@ -66,7 +66,7 @@
                         - decl: [rid_roh2, string, { at: [sp2, 2] }]
                         - decl: [rid, string, { call: [rid_roh2.trim] }]
                         - if:
-                            condition: { eq: [{ call: [rez_nach_id.contains, rid] }, 1] }
+                            condition: { eq: [{ call: [rez_nach_id.has, rid] }, 1] }
                             then:
                               - decl: [rez_borg, string, { call: [rez_nach_id.get, rid] }]
                               - decl: [rez_zle, string, "${rez_borg}"]

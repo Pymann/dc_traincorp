@@ -147,11 +147,11 @@
           return: i32
           body:
             - if:
-                condition: { eq: [{ call: [<.lok_index.contains, key] }, 1] }
+                condition: { eq: [{ call: [<.lok_index.has, key] }, 1] }
                 then: [{ return: { call: [<.lok_index.get, key] } }]
             - decl: [neu, i32, <.lok_vokabular.len]
             - call: [<.lok_vokabular.push, key]
-            - call: [<.lok_index.put, key, neu]
+            - call: [<.lok_index.set, key, neu]
             - return: neu
 
       # Beutel → verborgene Schicht, ohne Umweg ueber die Einbettung.
@@ -169,8 +169,8 @@
                 condition: { lt: [idx, n_ids] }
                 body:
                   - decl: [tid, i32, { at: [ids, idx] }]
-                  - decl: [cur, f32, { call: [beutel.get, tid] }]
-                  - call: [beutel.set, tid, { "+": [cur, anteil] }]
+                  - decl: [cur, f32, { at: [beutel, tid] }]
+                  - idx: [beutel, tid, { "+": [cur, anteil] }]
                   - set: [idx, { "+": [idx, 1] }]
             - decl: [roh, tensor, { call: [tensor.matmul, beutel, <.bag_w] }]
             - decl: [mit_b, tensor, { call: [tensor.add, roh, <.bag_b] }]
@@ -192,7 +192,7 @@
             - decl: [def_id, string, { call: [first_raw.trim] }]
             # Look up the bag for def_id (parsed from `def <id> = ...` lines)
             - if:
-                condition: { eq: [{ call: [<.bag_ids.contains, def_id] }, 1] }
+                condition: { eq: [{ call: [<.bag_ids.has, def_id] }, 1] }
                 then:
                   - decl: [ids_str, string, { call: [<.bag_ids.get, def_id] }]
                   - decl: [id_parts, list<string>, { call: [ids_str.split, " "] }]
@@ -216,7 +216,7 @@
             # Verteidiger also meist die Panzerklasse.
             - decl: [m_idx, i32, 1]
             - if:
-                condition: { eq: [{ call: [<.bag_ids.contains, def_id] }, 0] }
+                condition: { eq: [{ call: [<.bag_ids.has, def_id] }, 0] }
                 then: [{ set: [m_idx, 0] }]
             - while:
                 condition: { lt: [m_idx, n_p] }
@@ -299,7 +299,7 @@
                                                     then: [{ set: [ids_blob, "${ids_blob} ${tid}"] }]
                                                     else: [{ set: [ids_blob, "${tid}"] }]
                                                 - set: [b_idx, { "+": [b_idx, 1] }]
-                                          - call: [<.bag_ids.put, def_id, ids_blob]
+                                          - call: [<.bag_ids.set, def_id, ids_blob]
                                           - set: [n_def, { "+": [n_def, 1] }]
                             else:
                               # Scoring row: `<att-col> | <def-col> | <score>`
@@ -483,7 +483,7 @@
                               - decl: [score_t, tensor, { call: [tensor.add, logit_w, <.score_b] }]
                               # target tensor 1×1
                               - decl: [target_t, tensor, { call: [tensor.zeros, 1, 1] }]
-                              - call: [target_t.set, 0, target_v]
+                              - idx: [target_t, 0, target_v]
                               # MSE: (score - target)^2
                               - decl: [err_tn,  tensor, { call: [tensor.sub, score_t, target_t] }]
                               - decl: [sq_tn,   tensor, { call: [tensor.mul, err_tn, err_tn] }]
@@ -497,7 +497,7 @@
                                     - decl: [wu_lin, tensor, { call: [tensor.matmul, paar, <.wucht_w] }]
                                     - decl: [wu_t,   tensor, { call: [tensor.add, wu_lin, <.wucht_b] }]
                                     - decl: [wz_t,   tensor, { call: [tensor.zeros, 1, 1] }]
-                                    - call: [wz_t.set, 0, wucht_v]
+                                    - idx: [wz_t, 0, wucht_v]
                                     - decl: [wu_err, tensor, { call: [tensor.sub, wu_t, wz_t] }]
                                     - decl: [wu_sq,  tensor, { call: [tensor.mul, wu_err, wu_err] }]
                                     - decl: [wu_los, tensor, { call: [tensor.sum, wu_sq, -1] }]
@@ -522,7 +522,7 @@
                                     - call: [<.bag_b.zero_grad]
                                     - set: [im_stapel, 0]
                               - call: [<.embedder.emb.zero_grad]
-                              - decl: [lv_var, f32, { call: [loss.get, 0] }]
+                              - decl: [lv_var, f32, { at: [loss, 0] }]
                               - set: [total_loss, { "+": [total_loss, lv_var] }]
                               - set: [n_trained, { "+": [n_trained, 1] }]
                         - set: [s_idx, { "+": [s_idx, 1] }]
@@ -630,7 +630,7 @@
                         - decl: [paar, tensor, { call: [tensor.concat, diff, prod, 1] }]
                         - decl: [roh, tensor, { call: [tensor.matmul, paar, <.score_w] }]
                         - decl: [summe, tensor, { call: [tensor.add, roh, <.score_b] }]
-                        - decl: [wert, f32, { call: [summe.get, 0] }]
+                        - decl: [wert, f32, { at: [summe, 0] }]
                         - decl: [fehler, f32, { "-": [wert, ziel] }]
                         - decl: [abweich, f32, { "-": [ziel, mittel] }]
                         - decl: [wu_soll, f32, { at: [<.train_wucht, idx] }]
@@ -639,7 +639,7 @@
                             then:
                               - decl: [wu_lin, tensor, { call: [tensor.matmul, paar, <.wucht_w] }]
                               - decl: [wu_t, tensor, { call: [tensor.add, wu_lin, <.wucht_b] }]
-                              - decl: [wu_ist, f32, { call: [wu_t.get, 0] }]
+                              - decl: [wu_ist, f32, { at: [wu_t, 0] }]
                               - decl: [wu_f, f32, { "-": [wu_ist, wu_soll] }]
                               - decl: [wu_a, f32, { "-": [wu_soll, wu_mittel] }]
                               - decl: [wu_test, i32, 0]
@@ -739,17 +739,17 @@
             - call: [log.info, "CombatScoreHead training starting…"]
             - decl: [umg, map<string:string>, { call: [sys.env] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_EPOCHEN"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_EPOCHEN"] }, 1] }
                 then:
                   - decl: [e_txt, string, { call: [umg.get, "DC_EPOCHEN"] }]
                   - set: [<.n_epochs, { call: [e_txt.parse_i32] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_LR"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_LR"] }, 1] }
                 then:
                   - decl: [l_txt, string, { call: [umg.get, "DC_LR"] }]
                   - set: [<.learn_rate, { call: [l_txt.parse_f32] }]
             - if:
-                condition: { eq: [{ call: [umg.contains, "DC_STAPEL"] }, 1] }
+                condition: { eq: [{ call: [umg.has, "DC_STAPEL"] }, 1] }
                 then:
                   - decl: [s_txt, string, { call: [umg.get, "DC_STAPEL"] }]
                   - set: [<.stapel, { call: [s_txt.parse_i32] }]

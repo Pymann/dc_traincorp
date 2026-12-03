@@ -38,8 +38,8 @@
             # falsch.  Gemessen 20.11.2026 im Gate: "64 Marken + 5643
             # Atlas-Tokens = 5707" -- rpc_gate_app und rpc_gate_kampf laufen
             # in EINEM Prozess und starten die Chance-Quelle beide.
-            - if: { condition: { eq: [{ call: [<.marken_idx.contains, nam] }, 1] }, then: [{ return: }] }
-            - call: [<.marken_idx.put, nam, <.marken.len]
+            - if: { condition: { eq: [{ call: [<.marken_idx.has, nam] }, 1] }, then: [{ return: }] }
+            - call: [<.marken_idx.set, nam, <.marken.len]
             - call: [<.marken.push, nam]
 
       - def:
@@ -83,13 +83,13 @@
             - call: [<.marke_zu, "locked"]
             - call: [<.marke_zu, "portal"]
             - call: [<.marke_zu, "nothing"]
-            - call: [<.fund_code.put, "growable",    Fundart.Growable]
-            - call: [<.fund_code.put, "enemy",       Fundart.Enemy]
-            - call: [<.fund_code.put, "npc",         Fundart.Npc]
-            - call: [<.fund_code.put, "harvestable", Fundart.Harvestable]
-            - call: [<.fund_code.put, "locked",      Fundart.Locked]
-            - call: [<.fund_code.put, "portal",      Fundart.Portal]
-            - call: [<.fund_code.put, "nothing",     Fundart.Nothing]
+            - call: [<.fund_code.set, "growable",    Fundart.Growable]
+            - call: [<.fund_code.set, "enemy",       Fundart.Enemy]
+            - call: [<.fund_code.set, "npc",         Fundart.Npc]
+            - call: [<.fund_code.set, "harvestable", Fundart.Harvestable]
+            - call: [<.fund_code.set, "locked",      Fundart.Locked]
+            - call: [<.fund_code.set, "portal",      Fundart.Portal]
+            - call: [<.fund_code.set, "nothing",     Fundart.Nothing]
             - set: [<.n_marken, <.marken.len]
             - set: [<.atlas, { call: [db.open_kv, prophecy_atlas_name, {persist: true}] }]
             - set: [<.einbettung, { new: TagEmbedding }]
@@ -107,7 +107,7 @@
           args: [[wrt, string]]
           return: i32
           body:
-            - if: { condition: { eq: [{ call: [<.fund_code.contains, wrt] }, 0] }, then: [{ return: Fundart.Keine }] }
+            - if: { condition: { eq: [{ call: [<.fund_code.has, wrt] }, 0] }, then: [{ return: Fundart.Keine }] }
             - return: { call: [<.fund_code.get, wrt] }
       # Der Abdruck des Atlas-Wortschatzes, auf dem diese Folge beruht --
       # fuer das Manifest der Koepfe, die sie benutzen
@@ -135,7 +135,7 @@
           args: [[nam, string]]
           return: i32
           body:
-            - if: { condition: { eq: [{ call: [<.marken_idx.contains, nam] }, 0] }, then: [{ return: -1 }] }
+            - if: { condition: { eq: [{ call: [<.marken_idx.has, nam] }, 0] }, then: [{ return: -1 }] }
             - return: { call: [<.marken_idx.get, nam] }
 
       # Die Kopfzeile eines Korpus als Reihenfolge.
@@ -205,7 +205,7 @@
                 then:
                   - set: [<.unbekannt, { "+": [<.unbekannt, 1] }]
                   - return: -1
-            - if: { condition: { eq: [{ call: [<.einbettung.vocab_index.contains, schl] }, 0] }, then: [{ return: -1 }] }
+            - if: { condition: { eq: [{ call: [<.einbettung.vocab_index.has, schl] }, 0] }, then: [{ return: -1 }] }
             - return: { "+": [<.n_marken, { call: [<.einbettung.vocab_index.get, schl] }] }
 
       # Token-Nummer -> bloßes Wort (letztes Glied des Atlas-Schluessels).
@@ -637,7 +637,7 @@
                                   then:
                                     - decl: [name, string, { at: [stueck, 0] }]
                                     - decl: [wert, string, { call: [roh_b.trim] }]
-                                    - if: { condition: { "&&": [{ gt: [name.len, 0] }, { gt: [wert.len, 0] }] }, then: [{ call: [aus.put, name, wert] }] }
+                                    - if: { condition: { "&&": [{ gt: [name.len, 0] }, { gt: [wert.len, 0] }] }, then: [{ call: [aus.set, name, wert] }] }
             - return: aus
 
       - def:

@@ -106,23 +106,23 @@
                   - decl: [mwr, string, { call: [<.fge.wort, mdx] }]
                   - call: [<.grenz.push, { call: [mwr.starts_with, "<"] }]
                   - set: [mdx, { "+": [mdx, 1] }]
-            - call: [<.aufg_nr.put, "<a:rezept>", 0]
-            - call: [<.aufg_nr.put, "<a:entdeckung>", 1]
-            - call: [<.aufg_nr.put, "<a:fertigkeit>", 2]
-            - call: [<.aufg_nr.put, "<a:kampf>", 3]
+            - call: [<.aufg_nr.set, "<a:rezept>", 0]
+            - call: [<.aufg_nr.set, "<a:entdeckung>", 1]
+            - call: [<.aufg_nr.set, "<a:fertigkeit>", 2]
+            - call: [<.aufg_nr.set, "<a:kampf>", 3]
             # Hoechstlaenge je Abschnitt, AM KORPUS GEMESSEN (Spec §7a):
             # Items Feld 3/5/6 -> out 2, mat 6, tool 2; Entdeckungen Feld
             # 4/5/6/7 -> tags 3, ertrag 4, tool 1, name 2.  Genommen wird je
             # Marke das Maximum ueber beide Korpora.  <bag> bleibt offen.
-            - call: [<.inhalt_max.put, "<skill>", 1]
-            - call: [<.inhalt_max.put, "<art>", 1]
-            - call: [<.inhalt_max.put, "<type>", 1]
-            - call: [<.inhalt_max.put, "<out>", 2]
-            - call: [<.inhalt_max.put, "<mat>", 6]
-            - call: [<.inhalt_max.put, "<tool>", 2]
-            - call: [<.inhalt_max.put, "<tags>", 3]
-            - call: [<.inhalt_max.put, "<ertrag>", 4]
-            - call: [<.inhalt_max.put, "<name>", 2]
+            - call: [<.inhalt_max.set, "<skill>", 1]
+            - call: [<.inhalt_max.set, "<art>", 1]
+            - call: [<.inhalt_max.set, "<type>", 1]
+            - call: [<.inhalt_max.set, "<out>", 2]
+            - call: [<.inhalt_max.set, "<mat>", 6]
+            - call: [<.inhalt_max.set, "<tool>", 2]
+            - call: [<.inhalt_max.set, "<tags>", 3]
+            - call: [<.inhalt_max.set, "<ertrag>", 4]
+            - call: [<.inhalt_max.set, "<name>", 2]
             # Reihenfolge wie <.aufg_nr: Rezept, Entdeckung, Fertigkeit, Kampf.
             # Gemessen mit geschlossenem Beutel und Abschnittsmaske
             # (logs/regler5.log, 12 Einstellungen x 4 Aufgaben x 120 Saaten).
@@ -204,7 +204,7 @@
           body:
             - decl: [mas, list<i32>, { call: [<.fge.feld_maske, pfad, art, feld] }]
             - if: { condition: { lt: [mas.len, <.n_wort] }, then: [{ return: }] }
-            - call: [<.mask_slot.put, "${aufgabe}|${marke}", <.n_slots]
+            - call: [<.mask_slot.set, "${aufgabe}|${marke}", <.n_slots]
             - decl: [sdx, i32, 0]
             - decl: [zahl, i32, 0]
             - while:
@@ -226,7 +226,7 @@
           return: i32
           body:
             - decl: [mkey, string, "${aufgabe}|${marke}"]
-            - if: { condition: { eq: [{ call: [<.mask_slot.contains, mkey] }, 0] }, then: [{ return: 0 }] }
+            - if: { condition: { eq: [{ call: [<.mask_slot.has, mkey] }, 0] }, then: [{ return: 0 }] }
             - if: { condition: { lt: [tid, 0] }, then: [{ return: 0 }] }
             - decl: [slt, i32, { call: [<.mask_slot.get, mkey] }]
             - decl: [pos, i32, { "+": [{ "*": [slt, <.n_wort] }, tid] }]
@@ -249,7 +249,7 @@
           body:
             - decl: [nmr, i32, 0]
             - if:
-                condition: { eq: [{ call: [<.aufg_nr.contains, aufgabe] }, 1] }
+                condition: { eq: [{ call: [<.aufg_nr.has, aufgabe] }, 1] }
                 then: [{ set: [nmr, { call: [<.aufg_nr.get, aufgabe] }] }]
             - decl: [gew, list<string>, <.prio_rez]
             - if: { condition: { eq: [nmr, 1] }, then: [{ set: [gew, <.prio_entd] }] }
@@ -269,7 +269,7 @@
           args: [[aufgabe, string], [tmp, f32], [tpk, i32]]
           body:
             - if:
-                condition: { eq: [{ call: [<.aufg_nr.contains, aufgabe] }, 1] }
+                condition: { eq: [{ call: [<.aufg_nr.has, aufgabe] }, 1] }
                 then:
                   - decl: [nmr, i32, { call: [<.aufg_nr.get, aufgabe] }]
                   - if:
@@ -292,7 +292,7 @@
             - while:
                 condition: { lt: [idx, anz] }
                 body:
-                  - decl: [roh, f32, { call: [zeile.get, idx] }]
+                  - decl: [roh, f32, { at: [zeile, idx] }]
                   - decl: [skl, f32, { "/": [roh, <.temperatur] }]
                   # Spec §7a: eine Abschnittsmarke, die nicht die naechste
                   # der Sollfolge ist, kommt nicht in die Auswahl.
@@ -397,11 +397,11 @@
                       else:
                         - decl: [kln, string, "${aufgabe} ${roh}"]
                         - if:
-                            condition: { eq: [{ call: [<.unbek.contains, kln] }, 0] }
+                            condition: { eq: [{ call: [<.unbek.has, kln] }, 0] }
                             then:
-                              - call: [<.unbek.put, kln, 1]
+                              - call: [<.unbek.set, kln, 1]
                               - call: [<.unbek_reihe.push, kln]
-                            else: [{ call: [<.unbek.put, kln, { "+": [{ call: [<.unbek.get, kln] }, 1] }] }]
+                            else: [{ call: [<.unbek.set, kln, { "+": [{ call: [<.unbek.get, kln] }, 1] }] }]
                   - set: [idx, { "+": [idx, 1] }]
             - return: aus
 
@@ -456,7 +456,7 @@
             - decl: [soll_ids, list<i32>]
             - decl: [soll_zahl, list<i32>]
             - if:
-                condition: { eq: [{ call: [<.soll_marken.contains, aufgabe] }, 1] }
+                condition: { eq: [{ call: [<.soll_marken.has, aufgabe] }, 1] }
                 then:
                   - decl: [soll_txt, string, { call: [<.soll_marken.get, aufgabe] }]
                   - decl: [s_teile, list<string>, { call: [soll_txt.split, " "] }]
@@ -468,7 +468,7 @@
                         - call: [soll_ids.push, { call: [<.fge.marke, s_nam] }]
                         - decl: [s_max, i32, -1]
                         - if:
-                            condition: { eq: [{ call: [<.inhalt_max.contains, s_nam] }, 1] }
+                            condition: { eq: [{ call: [<.inhalt_max.has, s_nam] }, 1] }
                             then: [{ set: [s_max, { call: [<.inhalt_max.get, s_nam] }] }]
                         - call: [soll_zahl.push, s_max]
                         - set: [sdx, { "+": [sdx, 1] }]
@@ -500,7 +500,7 @@
                       condition: { lt: [pdx, lng] }
                       body:
                         - decl: [tin, i32, { at: [ids, pdx] }]
-                        - call: [ids_t.set, pdx, { cast: [tin, f32] }]
+                        - idx: [ids_t, pdx, { cast: [tin, f32] }]
                         - set: [pdx, { "+": [pdx, 1] }]
                   - decl: [logits, tensor, { call: [<.mdl.vorwaerts, ids_t, lng] }]
                   - decl: [zeile, tensor, { call: [tensor.slice, logits, 0, { "-": [lng, 1] }, lng] }]
@@ -521,7 +521,7 @@
                               - decl: [mkey, string, "${aufgabe}|${mnam}"]
                               - set: [<.mask_jetzt, -1]
                               - if:
-                                  condition: { eq: [{ call: [<.mask_slot.contains, mkey] }, 1] }
+                                  condition: { eq: [{ call: [<.mask_slot.has, mkey] }, 1] }
                                   then: [{ set: [<.mask_jetzt, { call: [<.mask_slot.get, mkey] }] }]
                               - set: [<.ert_modus, 0]
                               - if: { condition: { eq: [mnam, "<ertrag>"] }, then: [{ set: [<.ert_modus, 1] }] }
@@ -563,22 +563,22 @@
             - call: [<.erreich.startgepaeck]
             - decl: [machbar, i32, { call: [<.erreich.abschluss_rechnen] }]
             # Die 16 out_type-Werte des Korpus, abgebildet auf ItemArt.
-            - call: [<.arten.put, "utility", 8]
-            - call: [<.arten.put, "tool", 3]
-            - call: [<.arten.put, "weapon", 2]
-            - call: [<.arten.put, "amulet", 14]
-            - call: [<.arten.put, "socketable", 17]
-            - call: [<.arten.put, "ring", 15]
-            - call: [<.arten.put, "armor", 5]
-            - call: [<.arten.put, "rune", 4]
-            - call: [<.arten.put, "device", 9]
-            - call: [<.arten.put, "cape", 11]
-            - call: [<.arten.put, "remedy", 20]
-            - call: [<.arten.put, "gloves", 7]
-            - call: [<.arten.put, "helmet", 12]
-            - call: [<.arten.put, "boots", 6]
-            - call: [<.arten.put, "trouser", 10]
-            - call: [<.arten.put, "bracer", 13]
+            - call: [<.arten.set, "utility", 8]
+            - call: [<.arten.set, "tool", 3]
+            - call: [<.arten.set, "weapon", 2]
+            - call: [<.arten.set, "amulet", 14]
+            - call: [<.arten.set, "socketable", 17]
+            - call: [<.arten.set, "ring", 15]
+            - call: [<.arten.set, "armor", 5]
+            - call: [<.arten.set, "rune", 4]
+            - call: [<.arten.set, "device", 9]
+            - call: [<.arten.set, "cape", 11]
+            - call: [<.arten.set, "remedy", 20]
+            - call: [<.arten.set, "gloves", 7]
+            - call: [<.arten.set, "helmet", 12]
+            - call: [<.arten.set, "boots", 6]
+            - call: [<.arten.set, "trouser", 10]
+            - call: [<.arten.set, "bracer", 13]
             # `consumable` = ItemArt.Verpflegung (19).  Fehlte bis zum
             # 19.11.2026: die Regel verwarf damit JEDEN Kochvorschlag, und ein
             # Beutel mit `cooking_pot` kam auf 0 von 120 angenommenen
@@ -586,11 +586,11 @@
             # der ein neuer Ausgabetyp eingetragen werden muss -- die erste
             # ist `type_code_from_tag` im Server
             # (doc/architecture/korpus_kochen_2026-11-19.md).
-            - call: [<.arten.put, "consumable", 19]
-            - call: [<.soll_marken.put, "<a:rezept>", "<a:rezept> <bag> <out> <mat> <tool> <skill> <type> <end>"]
-            - call: [<.soll_marken.put, "<a:entdeckung>", "<a:entdeckung> <bag> <art> <tags> <ertrag> <tool> <name> <end>"]
-            - call: [<.soll_marken.put, "<a:fertigkeit>", "<a:fertigkeit> <bag> <skill> <end>"]
-            - call: [<.soll_marken.put, "<a:kampf>", "<a:kampf> <bag> <skill> <end>"]
+            - call: [<.arten.set, "consumable", 19]
+            - call: [<.soll_marken.set, "<a:rezept>", "<a:rezept> <bag> <out> <mat> <tool> <skill> <type> <end>"]
+            - call: [<.soll_marken.set, "<a:entdeckung>", "<a:entdeckung> <bag> <art> <tags> <ertrag> <tool> <name> <end>"]
+            - call: [<.soll_marken.set, "<a:fertigkeit>", "<a:fertigkeit> <bag> <skill> <end>"]
+            - call: [<.soll_marken.set, "<a:kampf>", "<a:kampf> <bag> <skill> <end>"]
             - call: [log.info, "gueltigkeit: ${machbar} Rezepte erreichbar, ${<.arten.len} Gegenstandsarten"]
             - return: 1
 
@@ -620,14 +620,14 @@
                   - set: [<.grund, "endet nicht auf <end>"]
                   - return: 1
             - if:
-                condition: { eq: [{ call: [<.soll_marken.contains, aufgabe] }, 0] }
+                condition: { eq: [{ call: [<.soll_marken.has, aufgabe] }, 0] }
                 then:
                   - set: [<.grund, "unbekannte Aufgabe"]
                   - return: 1
             - decl: [soll, string, { call: [<.soll_marken.get, aufgabe] }]
             - decl: [nmr, i32, -1]
             - if:
-                condition: { eq: [{ call: [<.aufg_nr.contains, aufgabe] }, 1] }
+                condition: { eq: [{ call: [<.aufg_nr.has, aufgabe] }, 1] }
                 then: [{ set: [nmr, { call: [<.aufg_nr.get, aufgabe] }] }]
             - decl: [m_out, i32, { call: [<.fge.marke, "<out>"] }]
             - decl: [m_mat, i32, { call: [<.fge.marke, "<mat>"] }]
@@ -783,7 +783,7 @@
                             then:
                               - set: [n_typ, { "+": [n_typ, 1] }]
                               - if:
-                                  condition: { eq: [{ call: [<.arten.contains, wrt] }, 0] }
+                                  condition: { eq: [{ call: [<.arten.has, wrt] }, 0] }
                                   then:
                                     - set: [<.grund, "'${wrt}' ist keine Gegenstandsart"]
                                     - return: 1
@@ -830,7 +830,7 @@
                       then:
                         - decl: [out_name, string, { at: [out_teile, 0] }]
                         - if:
-                            condition: { neq: [{ call: [<.out_typ.contains, out_name] }, 0] }
+                            condition: { neq: [{ call: [<.out_typ.has, out_name] }, 0] }
                             then:
                               - decl: [soll_typ, string, { call: [<.out_typ.get, out_name] }]
                               - decl: [typ_roh, string, { call: [<.abschnitt_text, ids, "<type>"] }]

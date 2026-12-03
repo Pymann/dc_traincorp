@@ -9,7 +9,7 @@
     args: [[einbetter, ref<TagEmbedding>], [wort, string]]
     body:
       - if:
-          condition: { eq: [{ call: [einbetter.vocab_index.contains, wort] }, 1] }
+          condition: { eq: [{ call: [einbetter.vocab_index.has, wort] }, 1] }
           then:
             - decl: [idx, i32, { call: [einbetter.vocab_index.get, wort] }]
             - call: [log.info, "  '${wort}' steht im Wortschatz (Index ${idx})"]

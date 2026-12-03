@@ -57,7 +57,7 @@
                       condition: { ge: [spl.len, 7] }
                       then:
                         - decl: [rid_roh, string, { at: [spl, 1] }]
-                        - call: [rez_nach_id.put, { call: [rid_roh.trim] }, zle]
+                        - call: [rez_nach_id.set, { call: [rid_roh.trim] }, zle]
             - set: [pos, { "+": [pos, 1] }]
 
       - decl: [alle_ids, list<i32>]
@@ -81,7 +81,7 @@
                         - decl: [rid_roh2, string, { at: [sp2, 2] }]
                         - decl: [rid, string, { call: [rid_roh2.trim] }]
                         - if:
-                            condition: { eq: [{ call: [rez_nach_id.contains, rid] }, 1] }
+                            condition: { eq: [{ call: [rez_nach_id.has, rid] }, 1] }
                             then:
                               - decl: [rzl, string, { call: [rez_nach_id.get, rid] }]
                               - decl: [ids, list<i32>, { call: [fge.kodiere_rezept, bag, rzl] }]
@@ -127,7 +127,7 @@
       - decl: [n_epochen, i32, 60]
       - decl: [umg, map<string:string>, { call: [sys.env] }]
       - if:
-          condition: { eq: [{ call: [umg.contains, "DC_EPOCHEN"] }, 1] }
+          condition: { eq: [{ call: [umg.has, "DC_EPOCHEN"] }, 1] }
           then:
             - decl: [e_txt, string, { call: [umg.get, "DC_EPOCHEN"] }]
             - decl: [e_zahl, i32, { call: [e_txt.parse_i32] }]
@@ -177,8 +177,8 @@
                       body:
                         - decl: [tin, i32, { at: [alle_ids, { "+": [beg, pdx] }] }]
                         - decl: [tso, i32, { at: [alle_ids, { "+": [{ "+": [beg, pdx] }, 1] }] }]
-                        - call: [ein_t.set, pdx, { cast: [tin, f32] }]
-                        - call: [soll_t.set, pdx, { cast: [tso, f32] }]
+                        - idx: [ein_t, pdx, { cast: [tin, f32] }]
+                        - idx: [soll_t, pdx, { cast: [tso, f32] }]
                         - set: [pdx, { "+": [pdx, 1] }]
                   - decl: [logits, tensor, { call: [mdl.vorwaerts, ein_t, npos] }]
                   - decl: [verlust, tensor, { call: [tensor.cross_entropy, logits, soll_t, npos] }]

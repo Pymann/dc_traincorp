@@ -83,7 +83,7 @@
                             then: [{ call: [log.warn, "  '${tok}' UNRESOLVED in atlas"] }]
                             else:
                               - if:
-                                  condition: { eq: [{ call: [<.embedder.vocab_index.contains, key] }, 1] }
+                                  condition: { eq: [{ call: [<.embedder.vocab_index.has, key] }, 1] }
                                   then:
                                     - decl: [tid, i32, { call: [<.embedder.vocab_index.get, key] }]
                                     - call: [out.push, tid]
@@ -131,7 +131,7 @@
                         - if:
                             condition: { eq: [is_used, 0] }
                             then:
-                              - decl: [val, f32, { call: [probs.get, i_idx] }]
+                              - decl: [val, f32, { at: [probs, i_idx] }]
                               - if:
                                   condition: { gt: [val, best_v] }
                                   then:

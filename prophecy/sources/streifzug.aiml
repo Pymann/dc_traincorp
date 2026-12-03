@@ -124,11 +124,11 @@
           args: [[name, string], [menge, i32]]
           body:
             - if:
-                condition: { eq: [{ call: [<.besitz.contains, name] }, 0] }
+                condition: { eq: [{ call: [<.besitz.has, name] }, 0] }
                 then:
-                  - call: [<.besitz.put, name, menge]
+                  - call: [<.besitz.set, name, menge]
                   - call: [<.besitz_reihe.push, name]
-                else: [{ call: [<.besitz.put, name, { "+": [{ call: [<.besitz.get, name] }, menge] }] }]
+                else: [{ call: [<.besitz.set, name, { "+": [{ call: [<.besitz.get, name] }, menge] }] }]
             # Rezepte rechnen in ARTEN ("stone x3"), Funde sind Stuecke
             # (`quartz`).  Darum wird parallel der Vorrat je Art gefuehrt.
             - decl: [art, string, { call: [<.erz.fge.material_art, name] }]
@@ -136,11 +136,11 @@
                 condition: { gt: [art.len, 0] }
                 then:
                   - if:
-                      condition: { eq: [{ call: [<.vorrat.contains, art] }, 0] }
+                      condition: { eq: [{ call: [<.vorrat.has, art] }, 0] }
                       then:
-                        - call: [<.vorrat.put, art, menge]
+                        - call: [<.vorrat.set, art, menge]
                         - call: [<.vorrat_reihe.push, art]
-                      else: [{ call: [<.vorrat.put, art, { "+": [{ call: [<.vorrat.get, art] }, menge] }] }]
+                      else: [{ call: [<.vorrat.set, art, { "+": [{ call: [<.vorrat.get, art] }, menge] }] }]
 
       - def:
           name: erkunden
@@ -184,11 +184,11 @@
             # sieben gleich stark (je ~3550 von 25000) -- was der Streifzug
             # daraus macht, ist das Mass fuer die Vielfalt der Welt.
             - if:
-                condition: { eq: [{ call: [<.art_zahl.contains, art] }, 0] }
+                condition: { eq: [{ call: [<.art_zahl.has, art] }, 0] }
                 then:
-                  - call: [<.art_zahl.put, art, 1]
+                  - call: [<.art_zahl.set, art, 1]
                   - call: [<.art_reihe.push, art]
-                else: [{ call: [<.art_zahl.put, art, { "+": [{ call: [<.art_zahl.get, art] }, 1] }] }]
+                else: [{ call: [<.art_zahl.set, art, { "+": [{ call: [<.art_zahl.get, art] }, 1] }] }]
             # Ertrag einsammeln: "moss x3 marsh-clay x1"
             - decl: [teile, list<string>, { call: [ertrag.split, " "] }]
             - decl: [pos, i32, 0]
@@ -261,11 +261,11 @@
                             condition: { gt: [letzt.len, 0] }
                             then:
                               - if:
-                                  condition: { eq: [{ call: [gebraucht.contains, letzt] }, 0] }
+                                  condition: { eq: [{ call: [gebraucht.has, letzt] }, 0] }
                                   then:
-                                    - call: [gebraucht.put, letzt, mng]
+                                    - call: [gebraucht.set, letzt, mng]
                                     - call: [reihe.push, letzt]
-                                  else: [{ call: [gebraucht.put, letzt, { "+": [{ call: [gebraucht.get, letzt] }, mng] }] }]
+                                  else: [{ call: [gebraucht.set, letzt, { "+": [{ call: [gebraucht.get, letzt] }, mng] }] }]
                               - set: [letzt, ""]
                       else: [{ set: [letzt, stk] }]
                   - set: [pos, { "+": [pos, 1] }]
@@ -276,7 +276,7 @@
                   - decl: [art, string, { at: [reihe, pos] }]
                   - decl: [will, i32, { call: [gebraucht.get, art] }]
                   - decl: [hat, i32, 0]
-                  - if: { condition: { eq: [{ call: [<.vorrat.contains, art] }, 1] }, then: [{ set: [hat, { call: [<.vorrat.get, art] }] }] }
+                  - if: { condition: { eq: [{ call: [<.vorrat.has, art] }, 1] }, then: [{ set: [hat, { call: [<.vorrat.get, art] }] }] }
                   - if: { condition: { lt: [hat, will] }, then: [{ return: "${art} x${will} (hat ${hat})" }] }
                   - set: [pos, { "+": [pos, 1] }]
             - return: ""
@@ -298,11 +298,11 @@
                       condition: { gt: [mng, 0] }
                       then:
                         - if:
-                            condition: { "&&": [{ gt: [letzt.len, 0] }, { eq: [{ call: [<.vorrat.contains, letzt] }, 1] }] }
+                            condition: { "&&": [{ gt: [letzt.len, 0] }, { eq: [{ call: [<.vorrat.has, letzt] }, 1] }] }
                             then:
                               - decl: [neu, i32, { "-": [{ call: [<.vorrat.get, letzt] }, mng] }]
                               - if: { condition: { lt: [neu, 0] }, then: [{ set: [neu, 0] }] }
-                              - call: [<.vorrat.put, letzt, neu]
+                              - call: [<.vorrat.set, letzt, neu]
                         - set: [letzt, ""]
                       else: [{ set: [letzt, stk] }]
                   - set: [pos, { "+": [pos, 1] }]
@@ -329,7 +329,7 @@
                   # trotzdem in den Beutel legt, laesst das Modell aus Besitz
                   # schliessen, den es nicht mehr gibt.
                   - decl: [hat, i32, 0]
-                  - if: { condition: { eq: [{ call: [<.vorrat.contains, nam] }, 1] }, then: [{ set: [hat, { call: [<.vorrat.get, nam] }] }] }
+                  - if: { condition: { eq: [{ call: [<.vorrat.has, nam] }, 1] }, then: [{ set: [hat, { call: [<.vorrat.get, nam] }] }] }
                   - if:
                       condition: { gt: [hat, 0] }
                       then:
@@ -385,9 +385,9 @@
                   - return: 0
             - call: [<.verbrauche, mat]
             - if:
-                condition: { eq: [{ call: [<.rezepte.contains, ausgabe] }, 0] }
+                condition: { eq: [{ call: [<.rezepte.has, ausgabe] }, 0] }
                 then:
-                  - call: [<.rezepte.put, ausgabe, 1]
+                  - call: [<.rezepte.set, ausgabe, 1]
                   - call: [<.rezept_reihe.push, ausgabe]
             - set: [<.gecraftet, { "+": [<.gecraftet, 1] }]
             - call: [<.zaehle, 1]
@@ -440,9 +440,9 @@
             - decl: [ski, string, { call: [<.erz.abschnitt_text, fls, "<skill>"] }]
             - if: { condition: { eq: [ski.len, 0] }, then: [{ return: 0 }] }
             - if:
-                condition: { eq: [{ call: [<.gelernt.contains, ski] }, 1] }
+                condition: { eq: [{ call: [<.gelernt.has, ski] }, 1] }
                 then: [{ return: 0 }]
-            - call: [<.gelernt.put, ski, 1]
+            - call: [<.gelernt.set, ski, 1]
             - call: [<.gelernt_reihe.push, ski]
             - call: [<.zaehle, 2]
             - call: [<.tagebuch.push, "  gelernt: ${ski} (aus ${beutel})"]
@@ -497,9 +497,9 @@
             - decl: [ski, string, { call: [<.erz.abschnitt_text, fls, "<skill>"] }]
             - if: { condition: { eq: [ski.len, 0] }, then: [{ return: 0 }] }
             - if:
-                condition: { eq: [{ call: [<.kampf_gelernt.contains, ski] }, 1] }
+                condition: { eq: [{ call: [<.kampf_gelernt.has, ski] }, 1] }
                 then: [{ return: 0 }]
-            - call: [<.kampf_gelernt.put, ski, 1]
+            - call: [<.kampf_gelernt.set, ski, 1]
             - call: [<.kampf_reihe.push, ski]
             - call: [<.tagebuch.push, "  Kampffertigkeit: ${ski} (gegen ${<.letzte_gegner})"]
             - return: 1

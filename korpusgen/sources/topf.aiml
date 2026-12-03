@@ -105,7 +105,7 @@
                         - decl: [schnitt, i32, { call: [zeile.index_of, ":"] }]
                         - decl: [feld, string, { call: [zeile.substr, 0, schnitt] }]
                         - decl: [wert, string, { call: [zeile.substr, { "+": [schnitt, 1] }] }]
-                        - call: [akt.felder.put, { call: [feld.trim] }, { call: [wert.trim] }]
+                        - call: [akt.felder.set, { call: [feld.trim] }, { call: [wert.trim] }]
       - if: { condition: { eq: [offen, 1] }, then: [{ call: [raus.push, akt] }] }
       - return: raus
 
@@ -154,7 +154,7 @@
                               - decl: [schnitt, i32, { call: [zeile.index_of, ":"] }]
                               - decl: [feld, string, { call: [zeile.substr, 0, schnitt] }]
                               - decl: [wert, string, { call: [zeile.substr, { "+": [schnitt, 1] }] }]
-                              - call: [akt.felder.put, { call: [feld.trim] }, { call: [wert.trim] }]
+                              - call: [akt.felder.set, { call: [feld.trim] }, { call: [wert.trim] }]
       - if: { condition: { eq: [offen, 1] }, then: [{ call: [raus.push, akt] }] }
       - return: raus
 
@@ -164,7 +164,7 @@
     args: [[satz, ref<Satz>], [feld, string]]
     return: string
     body:
-      - if: { condition: { eq: [{ call: [satz.felder.contains, feld] }, 1] }, then: [{ return: { call: [satz.felder.get, feld] } }] }
+      - if: { condition: { eq: [{ call: [satz.felder.has, feld] }, 1] }, then: [{ return: { call: [satz.felder.get, feld] } }] }
       - return: ""
 
 # Feldwert als Liste.

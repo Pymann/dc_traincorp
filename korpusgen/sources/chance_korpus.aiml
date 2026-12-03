@@ -65,88 +65,88 @@
           access: public
           args: []
           body:
-            - call: [<.panzer_grund.put, "unarmored", 0.78]
-            - call: [<.panzer_grund.put, "hide_armor", 0.58]
-            - call: [<.panzer_grund.put, "chitin_shelled", 0.46]
-            - call: [<.panzer_grund.put, "scale_plated", 0.36]
-            - call: [<.panzer_grund.put, "crystal_armored", 0.30]
-            - call: [<.panzer_grund.put, "ethereal", 0.32]
-            - call: [<.panzer_grund.put, "phasing", 0.26]
-            - call: [<.groesse_mod.put, "tiny", -0.22]
-            - call: [<.groesse_mod.put, "small", -0.12]
-            - call: [<.groesse_mod.put, "medium_size", 0.0]
-            - call: [<.groesse_mod.put, "large", 0.10]
-            - call: [<.groesse_mod.put, "giant", 0.16]
-            - call: [<.tempo_mod.put, "darting", -0.15]
-            - call: [<.tempo_mod.put, "quick", -0.10]
-            - call: [<.tempo_mod.put, "fast", -0.08]
-            - call: [<.tempo_mod.put, "moderate_speed", 0.0]
-            - call: [<.tempo_mod.put, "slow", 0.07]
-            - call: [<.tempo_mod.put, "sluggish", 0.12]
-            - call: [<.bedrohung_mod.put, "minimal_threat", 0.08]
-            - call: [<.bedrohung_mod.put, "low_threat", 0.04]
-            - call: [<.bedrohung_mod.put, "medium_threat", 0.0]
-            - call: [<.bedrohung_mod.put, "high_threat", -0.06]
-            - call: [<.bedrohung_mod.put, "boss_tier", -0.12]
-            - call: [<.verhalten_mod.put, "guarding", -0.04]
-            - call: [<.verhalten_mod.put, "territorial", -0.02]
-            - call: [<.verhalten_mod.put, "ambush", -0.03]
-            - call: [<.verhalten_mod.put, "aggressive", 0.02]
-            - call: [<.verhalten_mod.put, "fleeing", -0.05]
-            - call: [<.verhalten_mod.put, "patrolling", 0.0]
-            - call: [<.verhalten_mod.put, "pack_hunter", 0.0]
-            - call: [<.verhalten_mod.put, "solitary", 0.0]
-            - call: [<.aspekt_elem.put, "fire_aspect", "fire"]
-            - call: [<.aspekt_elem.put, "cold_aspect", "water"]
-            - call: [<.aspekt_elem.put, "shock_aspect", "air"]
-            - call: [<.aspekt_elem.put, "shadow_aspect", "aether"]
-            - call: [<.aspekt_elem.put, "shard_aspect", "earth"]
-            - call: [<.aspekt_elem.put, "qbit_aspect", "aether"]
-            - call: [<.gegenelement.put, "fire", "water"]
-            - call: [<.gegenelement.put, "water", "fire"]
-            - call: [<.gegenelement.put, "earth", "air"]
-            - call: [<.gegenelement.put, "air", "earth"]
-            - call: [<.schwaeche_waffe.put, "weak_to_blunt", "blunt"]
-            - call: [<.schwaeche_waffe.put, "weak_to_piercing", "piercing"]
-            - call: [<.schwaeche_elem.put, "weak_to_fire", "fire"]
-            - call: [<.schwaeche_elem.put, "weak_to_cold", "water"]
-            - call: [<.schwaeche_elem.put, "weak_to_runic", "aether"]
-            - call: [<.klasse_wucht.put, "blunt", 0.90]
-            - call: [<.klasse_wucht.put, "sharp", 0.40]
-            - call: [<.klasse_wucht.put, "piercing", 0.55]
-            - call: [<.panzer_daempft.put, "unarmored", 1.00]
-            - call: [<.panzer_daempft.put, "hide_armor", 0.85]
-            - call: [<.panzer_daempft.put, "chitin_shelled", 0.70]
-            - call: [<.panzer_daempft.put, "scale_plated", 0.60]
-            - call: [<.panzer_daempft.put, "crystal_armored", 0.55]
-            - call: [<.panzer_daempft.put, "ethereal", 0.40]
-            - call: [<.panzer_daempft.put, "phasing", 0.40]
-            - call: [<.klasse_panzer.put, "blunt|unarmored", 0.00]
-            - call: [<.klasse_panzer.put, "blunt|hide_armor", -0.06]
-            - call: [<.klasse_panzer.put, "blunt|chitin_shelled", 0.12]
-            - call: [<.klasse_panzer.put, "blunt|scale_plated", -0.06]
-            - call: [<.klasse_panzer.put, "blunt|crystal_armored", 0.08]
-            - call: [<.klasse_panzer.put, "blunt|ethereal", -0.04]
-            - call: [<.klasse_panzer.put, "blunt|phasing", -0.04]
-            - call: [<.klasse_panzer.put, "sharp|unarmored", 0.12]
-            - call: [<.klasse_panzer.put, "sharp|hide_armor", 0.06]
-            - call: [<.klasse_panzer.put, "sharp|chitin_shelled", -0.10]
-            - call: [<.klasse_panzer.put, "sharp|scale_plated", -0.14]
-            - call: [<.klasse_panzer.put, "sharp|crystal_armored", -0.12]
-            - call: [<.klasse_panzer.put, "sharp|ethereal", -0.02]
-            - call: [<.klasse_panzer.put, "sharp|phasing", -0.02]
-            - call: [<.klasse_panzer.put, "piercing|unarmored", 0.12]
-            - call: [<.klasse_panzer.put, "piercing|hide_armor", 0.16]
-            - call: [<.klasse_panzer.put, "piercing|chitin_shelled", 0.02]
-            - call: [<.klasse_panzer.put, "piercing|scale_plated", 0.04]
-            - call: [<.klasse_panzer.put, "piercing|crystal_armored", -0.06]
-            - call: [<.klasse_panzer.put, "piercing|ethereal", 0.00]
-            - call: [<.klasse_panzer.put, "piercing|phasing", 0.00]
-            - call: [<.panzer_hart.put, "scale_plated", 1]
-            - call: [<.panzer_hart.put, "crystal_armored", 1]
-            - call: [<.panzer_hart.put, "chitin_shelled", 1]
-            - call: [<.panzer_koerperlos.put, "ethereal", 1]
-            - call: [<.panzer_koerperlos.put, "phasing", 1]
+            - call: [<.panzer_grund.set, "unarmored", 0.78]
+            - call: [<.panzer_grund.set, "hide_armor", 0.58]
+            - call: [<.panzer_grund.set, "chitin_shelled", 0.46]
+            - call: [<.panzer_grund.set, "scale_plated", 0.36]
+            - call: [<.panzer_grund.set, "crystal_armored", 0.30]
+            - call: [<.panzer_grund.set, "ethereal", 0.32]
+            - call: [<.panzer_grund.set, "phasing", 0.26]
+            - call: [<.groesse_mod.set, "tiny", -0.22]
+            - call: [<.groesse_mod.set, "small", -0.12]
+            - call: [<.groesse_mod.set, "medium_size", 0.0]
+            - call: [<.groesse_mod.set, "large", 0.10]
+            - call: [<.groesse_mod.set, "giant", 0.16]
+            - call: [<.tempo_mod.set, "darting", -0.15]
+            - call: [<.tempo_mod.set, "quick", -0.10]
+            - call: [<.tempo_mod.set, "fast", -0.08]
+            - call: [<.tempo_mod.set, "moderate_speed", 0.0]
+            - call: [<.tempo_mod.set, "slow", 0.07]
+            - call: [<.tempo_mod.set, "sluggish", 0.12]
+            - call: [<.bedrohung_mod.set, "minimal_threat", 0.08]
+            - call: [<.bedrohung_mod.set, "low_threat", 0.04]
+            - call: [<.bedrohung_mod.set, "medium_threat", 0.0]
+            - call: [<.bedrohung_mod.set, "high_threat", -0.06]
+            - call: [<.bedrohung_mod.set, "boss_tier", -0.12]
+            - call: [<.verhalten_mod.set, "guarding", -0.04]
+            - call: [<.verhalten_mod.set, "territorial", -0.02]
+            - call: [<.verhalten_mod.set, "ambush", -0.03]
+            - call: [<.verhalten_mod.set, "aggressive", 0.02]
+            - call: [<.verhalten_mod.set, "fleeing", -0.05]
+            - call: [<.verhalten_mod.set, "patrolling", 0.0]
+            - call: [<.verhalten_mod.set, "pack_hunter", 0.0]
+            - call: [<.verhalten_mod.set, "solitary", 0.0]
+            - call: [<.aspekt_elem.set, "fire_aspect", "fire"]
+            - call: [<.aspekt_elem.set, "cold_aspect", "water"]
+            - call: [<.aspekt_elem.set, "shock_aspect", "air"]
+            - call: [<.aspekt_elem.set, "shadow_aspect", "aether"]
+            - call: [<.aspekt_elem.set, "shard_aspect", "earth"]
+            - call: [<.aspekt_elem.set, "qbit_aspect", "aether"]
+            - call: [<.gegenelement.set, "fire", "water"]
+            - call: [<.gegenelement.set, "water", "fire"]
+            - call: [<.gegenelement.set, "earth", "air"]
+            - call: [<.gegenelement.set, "air", "earth"]
+            - call: [<.schwaeche_waffe.set, "weak_to_blunt", "blunt"]
+            - call: [<.schwaeche_waffe.set, "weak_to_piercing", "piercing"]
+            - call: [<.schwaeche_elem.set, "weak_to_fire", "fire"]
+            - call: [<.schwaeche_elem.set, "weak_to_cold", "water"]
+            - call: [<.schwaeche_elem.set, "weak_to_runic", "aether"]
+            - call: [<.klasse_wucht.set, "blunt", 0.90]
+            - call: [<.klasse_wucht.set, "sharp", 0.40]
+            - call: [<.klasse_wucht.set, "piercing", 0.55]
+            - call: [<.panzer_daempft.set, "unarmored", 1.00]
+            - call: [<.panzer_daempft.set, "hide_armor", 0.85]
+            - call: [<.panzer_daempft.set, "chitin_shelled", 0.70]
+            - call: [<.panzer_daempft.set, "scale_plated", 0.60]
+            - call: [<.panzer_daempft.set, "crystal_armored", 0.55]
+            - call: [<.panzer_daempft.set, "ethereal", 0.40]
+            - call: [<.panzer_daempft.set, "phasing", 0.40]
+            - call: [<.klasse_panzer.set, "blunt|unarmored", 0.00]
+            - call: [<.klasse_panzer.set, "blunt|hide_armor", -0.06]
+            - call: [<.klasse_panzer.set, "blunt|chitin_shelled", 0.12]
+            - call: [<.klasse_panzer.set, "blunt|scale_plated", -0.06]
+            - call: [<.klasse_panzer.set, "blunt|crystal_armored", 0.08]
+            - call: [<.klasse_panzer.set, "blunt|ethereal", -0.04]
+            - call: [<.klasse_panzer.set, "blunt|phasing", -0.04]
+            - call: [<.klasse_panzer.set, "sharp|unarmored", 0.12]
+            - call: [<.klasse_panzer.set, "sharp|hide_armor", 0.06]
+            - call: [<.klasse_panzer.set, "sharp|chitin_shelled", -0.10]
+            - call: [<.klasse_panzer.set, "sharp|scale_plated", -0.14]
+            - call: [<.klasse_panzer.set, "sharp|crystal_armored", -0.12]
+            - call: [<.klasse_panzer.set, "sharp|ethereal", -0.02]
+            - call: [<.klasse_panzer.set, "sharp|phasing", -0.02]
+            - call: [<.klasse_panzer.set, "piercing|unarmored", 0.12]
+            - call: [<.klasse_panzer.set, "piercing|hide_armor", 0.16]
+            - call: [<.klasse_panzer.set, "piercing|chitin_shelled", 0.02]
+            - call: [<.klasse_panzer.set, "piercing|scale_plated", 0.04]
+            - call: [<.klasse_panzer.set, "piercing|crystal_armored", -0.06]
+            - call: [<.klasse_panzer.set, "piercing|ethereal", 0.00]
+            - call: [<.klasse_panzer.set, "piercing|phasing", 0.00]
+            - call: [<.panzer_hart.set, "scale_plated", 1]
+            - call: [<.panzer_hart.set, "crystal_armored", 1]
+            - call: [<.panzer_hart.set, "chitin_shelled", 1]
+            - call: [<.panzer_koerperlos.set, "ethereal", 1]
+            - call: [<.panzer_koerperlos.set, "phasing", 1]
 
       - def:
           name: woerter_in
@@ -157,7 +157,7 @@
             - while:
                 condition: { lt: [idx, woerter.len] }
                 body:
-                  - call: [karte.put, { at: [woerter, idx] }, 1]
+                  - call: [karte.set, { at: [woerter, idx] }, 1]
                   - set: [idx, { "+": [idx, 1] }]
 
       - def:
@@ -197,7 +197,7 @@
             - while:
                 condition: { lt: [idx, marken.len] }
                 body:
-                  - if: { condition: { eq: [{ call: [karte.contains, { at: [marken, idx] }] }, 1] }, then: [{ return: 1 }] }
+                  - if: { condition: { eq: [{ call: [karte.has, { at: [marken, idx] }] }, 1] }, then: [{ return: 1 }] }
                   - set: [idx, { "+": [idx, 1] }]
             - return: 0
 
@@ -244,7 +244,7 @@
                 body:
                   - decl: [eins, string, { at: [gegner, idx] }]
                   - set: [idx, { "+": [idx, 1] }]
-                  - if: { condition: { eq: [{ call: [<.panzer_grund.contains, eins] }, 1] }, then: [{ return: eins }] }
+                  - if: { condition: { eq: [{ call: [<.panzer_grund.has, eins] }, 1] }, then: [{ return: eins }] }
             - return: ""
 
       # Die Elementmarken der Waffe: die vier Grundelemente und `aether`.
@@ -261,8 +261,8 @@
                 body:
                   - decl: [eins, string, { at: [waffe, idx] }]
                   - set: [idx, { "+": [idx, 1] }]
-                  - if: { condition: { eq: [{ call: [<.gegenelement.contains, eins] }, 1] }, then: [{ call: [raus.push, eins] }] }
-                  - if: { condition: { eq: [{ call: [<.arkan.contains, eins] }, 1] }, then: [{ call: [raus.push, eins] }] }
+                  - if: { condition: { eq: [{ call: [<.gegenelement.has, eins] }, 1] }, then: [{ call: [raus.push, eins] }] }
+                  - if: { condition: { eq: [{ call: [<.arkan.has, eins] }, 1] }, then: [{ call: [raus.push, eins] }] }
             - return: raus
 
       # ── Die Chance: Durchkommen x Treffbarkeit ──
@@ -287,7 +287,7 @@
                         - decl: [kla, string, { at: [klassen, kidx] }]
                         - set: [kidx, { "+": [kidx, 1] }]
                         - decl: [schl, string, "${kla}|${panzer}"]
-                        - if: { condition: { eq: [{ call: [<.klasse_panzer.contains, schl] }, 1] }, then: [{ set: [summe, { "+": [summe, { call: [<.klasse_panzer.get, schl] }] }] }] }
+                        - if: { condition: { eq: [{ call: [<.klasse_panzer.has, schl] }, 1] }, then: [{ set: [summe, { "+": [summe, { call: [<.klasse_panzer.get, schl] }] }] }] }
                   - decl: [anzahl, f32, klassen.len]
                   - set: [grund, { "+": [grund, { "/": [summe, anzahl] }] }]
             # Werkstoff der Waffe
@@ -304,7 +304,7 @@
                         # Gar kein Werkstoff: die blosse Faust.
                         - set: [grund, { "-": [grund, 0.10] }]
                         - if:
-                            condition: { eq: [{ call: [<.panzer_hart.contains, panzer] }, 1] }
+                            condition: { eq: [{ call: [<.panzer_hart.has, panzer] }, 1] }
                             then: [{ set: [grund, { "-": [grund, 0.10] }] }]
             # Gewicht gegen Groesse
             - decl: [schwer, i32, { call: [<.hat_wort, waffe, "heavy"] }]
@@ -319,7 +319,7 @@
             - decl: [ist_arkan, i32, { call: [<.hat_eines, waffe, <.arkan] }]
             - if: { condition: { eq: [{ call: [<.hat_wort, waffe, "aether"] }, 1] }, then: [{ set: [ist_arkan, 1] }] }
             - if:
-                condition: { eq: [{ call: [<.panzer_koerperlos.contains, panzer] }, 1] }
+                condition: { eq: [{ call: [<.panzer_koerperlos.has, panzer] }, 1] }
                 then:
                   - if:
                       condition: { eq: [ist_arkan, 1] }
@@ -333,12 +333,12 @@
                   - decl: [marke, string, { at: [gegner, gidx] }]
                   - set: [gidx, { "+": [gidx, 1] }]
                   - if:
-                      condition: { eq: [{ call: [<.schwaeche_waffe.contains, marke] }, 1] }
+                      condition: { eq: [{ call: [<.schwaeche_waffe.has, marke] }, 1] }
                       then:
                         - decl: [braucht, string, { call: [<.schwaeche_waffe.get, marke] }]
                         - if: { condition: { eq: [{ call: [<.hat_wort, klassen, braucht] }, 1] }, then: [{ set: [grund, { "+": [grund, 0.18] }] }] }
                   - if:
-                      condition: { eq: [{ call: [<.schwaeche_elem.contains, marke] }, 1] }
+                      condition: { eq: [{ call: [<.schwaeche_elem.has, marke] }, 1] }
                       then:
                         - decl: [elem, string, { call: [<.schwaeche_elem.get, marke] }]
                         - if: { condition: { eq: [{ call: [<.hat_wort, waffe, elem] }, 1] }, then: [{ set: [grund, { "+": [grund, 0.18] }] }] }
@@ -352,7 +352,7 @@
                   - decl: [marke2, string, { at: [gegner, aidx] }]
                   - set: [aidx, { "+": [aidx, 1] }]
                   - if:
-                      condition: { eq: [{ call: [<.aspekt_elem.contains, marke2] }, 1] }
+                      condition: { eq: [{ call: [<.aspekt_elem.has, marke2] }, 1] }
                       then:
                         - decl: [aspekt, string, { call: [<.aspekt_elem.get, marke2] }]
                         - if:
@@ -360,7 +360,7 @@
                             then: [{ set: [grund, { "-": [grund, 0.15] }] }]
                             else:
                               - if:
-                                  condition: { eq: [{ call: [<.gegenelement.contains, aspekt] }, 1] }
+                                  condition: { eq: [{ call: [<.gegenelement.has, aspekt] }, 1] }
                                   then:
                                     - decl: [gegen, string, { call: [<.gegenelement.get, aspekt] }]
                                     - if: { condition: { eq: [{ call: [<.hat_wort, welem, gegen] }, 1] }, then: [{ set: [grund, { "+": [grund, 0.10] }] }] }
@@ -373,10 +373,10 @@
                 body:
                   - decl: [marke3, string, { at: [gegner, fidx] }]
                   - set: [fidx, { "+": [fidx, 1] }]
-                  - if: { condition: { eq: [{ call: [<.groesse_mod.contains, marke3] }, 1] },   then: [{ set: [faktor, { "+": [faktor, { call: [<.groesse_mod.get, marke3] }] }] }] }
-                  - if: { condition: { eq: [{ call: [<.tempo_mod.contains, marke3] }, 1] },     then: [{ set: [faktor, { "+": [faktor, { call: [<.tempo_mod.get, marke3] }] }] }] }
-                  - if: { condition: { eq: [{ call: [<.bedrohung_mod.contains, marke3] }, 1] }, then: [{ set: [faktor, { "+": [faktor, { call: [<.bedrohung_mod.get, marke3] }] }] }] }
-                  - if: { condition: { eq: [{ call: [<.verhalten_mod.contains, marke3] }, 1] }, then: [{ set: [faktor, { "+": [faktor, { call: [<.verhalten_mod.get, marke3] }] }] }] }
+                  - if: { condition: { eq: [{ call: [<.groesse_mod.has, marke3] }, 1] },   then: [{ set: [faktor, { "+": [faktor, { call: [<.groesse_mod.get, marke3] }] }] }] }
+                  - if: { condition: { eq: [{ call: [<.tempo_mod.has, marke3] }, 1] },     then: [{ set: [faktor, { "+": [faktor, { call: [<.tempo_mod.get, marke3] }] }] }] }
+                  - if: { condition: { eq: [{ call: [<.bedrohung_mod.has, marke3] }, 1] }, then: [{ set: [faktor, { "+": [faktor, { call: [<.bedrohung_mod.get, marke3] }] }] }] }
+                  - if: { condition: { eq: [{ call: [<.verhalten_mod.has, marke3] }, 1] }, then: [{ set: [faktor, { "+": [faktor, { call: [<.verhalten_mod.get, marke3] }] }] }] }
             - set: [faktor, { call: [math.clamp, faktor, 0.6, 1.35] }]
             - return: { call: [math.clamp, { "*": [grund, faktor] }, 0.03, 0.95] }
 
@@ -555,9 +555,9 @@
                   - decl: [rechts, string, { call: [zeile_aus, gegner] }]
                   - decl: [zeile, string, "${links} | ${rechts} | ${{ call: [zwei_stellen, chance] }} | ${{ call: [zwei_stellen, wucht] }}"]
                   - if:
-                      condition: { eq: [{ call: [gesehen.contains, zeile] }, 0] }
+                      condition: { eq: [{ call: [gesehen.has, zeile] }, 0] }
                       then:
-                        - call: [gesehen.put, zeile, 1]
+                        - call: [gesehen.set, zeile, 1]
                         - call: [<.zeilen.push, zeile]
             - return: <.zeilen.len
 
