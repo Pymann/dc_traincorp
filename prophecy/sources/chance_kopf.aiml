@@ -301,7 +301,10 @@
                   - idx: [mittler, mdx, teil]
                   - set: [mdx, { "+": [mdx, 1] }]
             - decl: [mittel, tensor, { call: [tensor.matmul, mittler, lage] }]
-            - decl: [letzte, tensor, { call: [tensor.slice, lage, 0, { "-": [ids.len, 1] }, 1] }]
+            # tensor.slice nimmt (dim, start, ende), nicht (dim, start, laenge).  Bis aiml
+            # v2.0.0.18 gab ein leerer Bereich still eine Zeile ab `start` zurueck, darum
+            # lief `…, ids.len - 1, 1`; ab v2.0.0.19 ist er ein Fehler (spec/50 §5).
+            - decl: [letzte, tensor, { call: [tensor.slice, lage, 0, { "-": [ids.len, 1] }, ids.len] }]
             - decl: [beides, tensor, { call: [tensor.concat, mittel, letzte, 1] }]
             - decl: [eins, tensor, { call: [tensor.ones, 1, 1] }]
             - return: { call: [tensor.concat, beides, eins, 1] }
