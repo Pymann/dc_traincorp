@@ -31,8 +31,8 @@ on:
         type: boolean
         default: false
       aiml_version:
-        description: "aiml aus kontor: generic/aiml/<das>/ -- ein v2-Tag wie v2.0.0.10 oder ein masterv2-Commit (nicht latest: das ist die v1-Reihe)"
-        default: v2.0.0.10
+        description: "aiml aus kontor: generic/aiml/<das>/ -- ein v2-Tag wie v2.0.0.18 oder ein masterv2-Commit (nicht latest: das ist die v1-Reihe)"
+        default: v2.0.0.18
       kontor:
         description: "Modelle nach kontor hochladen (braucht die Geheimnisse KONTOR_*)"
         type: boolean
@@ -46,6 +46,15 @@ on:
         default: false
       emb_mit:
         description: "Item- und Kampfskill-Kopf: Einbettung mitlernen, je ein eigener Store (prophecy_item_embedding, prophecy_combat_skill_embedding)"
+        type: boolean
+        default: false
+      transformer:
+        description: "Schritt 4: voll = ein Transformer ueber alle vier Aufgaben (Rezepte, Entdeckungen, Fertigkeiten, Kampffertigkeiten; train_voll_app), rezepte = nur Rezepte (train_transformer_app)"
+        type: choice
+        options: [voll, rezepte]
+        default: voll
+      transformer_frisch:
+        description: "Schritt 4: prophecy_transformer_weights vorher loeschen und von Null anfangen statt auf dem geladenen Stand weiterzutrainieren"
         type: boolean
         default: false
       korpus_neu:
@@ -78,7 +87,7 @@ jobs:
       # kontor holen").  Gebaut wird aiml hier nicht mehr.  Seit 03.12.2026
       # spricht dieser Baum aiml v2 (spec/71); `latest` zeigt in kontor immer
       # auf die v1-Reihe und ist darum abgewiesen.
-      AIML_VERSION: ${{ inputs.aiml_version || 'v2.0.0.10' }}
+      AIML_VERSION: ${{ inputs.aiml_version || 'v2.0.0.18' }}
       SCHRITTE: ${{ inputs.schritte }}
 
     steps:
@@ -155,7 +164,7 @@ jobs:
         run: |
           set -eu
           case "$AIML_VERSION" in
-            latest|v1*) echo "AIML_VERSION='$AIML_VERSION' ist nicht erlaubt: dieser Baum braucht die v2-Reihe (zuletzt v2.0.0.10)."
+            latest|v1*) echo "AIML_VERSION='$AIML_VERSION' ist nicht erlaubt: dieser Baum braucht die v2-Reihe (zuletzt v2.0.0.18)."
                         echo "\`latest\` ist in kontor immer die v1-Reihe."; exit 1 ;;
           esac
           ziel="$KONTOR_URL/generic/aiml/${AIML_VERSION}/aiml-x86_64-linux.tar.gz"
@@ -353,6 +362,13 @@ jobs:
             "./$bin" 2>&1 | tee "berichte/3_$bin.log"
           done
 
+      # Der Server (datacreatures, TransformerQuelle, Version "voll-12ep")
+      # fragt beim Transformer nicht nur Rezepte ab, sondern auch
+      # Entdeckungen, Fertigkeiten und Kampffertigkeiten.  Bis 13.12.2026
+      # trainierte dieser Schritt nur Rezepte (train_transformer_app) -- ein
+      # Paket daraus kannte drei der vier Aufgaben nicht.  Vorgabe ist darum
+      # `voll` (train_voll_app, 12 Epochen, ~58.400 Folgen, gemessen ~12 min
+      # je Epoche auf 4 Kernen).  Beide schreiben denselben Store.
       - name: 4 Transformer
         if: contains(format(' {0} ', inputs.schritte), ' 4-transformer ') || contains(format(' {0} ', inputs.schritte), ' alles ')
         env:
@@ -361,12 +377,22 @@ jobs:
           # "" statt ihre Vorgabe zu nehmen (siehe Schritt 3).
           IN_LR: ${{ inputs.lernrate }}
           IN_STAPEL: ${{ inputs.stapel }}
+          IN_TRANSFORMER: ${{ inputs.transformer || 'voll' }}
+          IN_FRISCH: ${{ inputs.transformer_frisch }}
         run: |
           set -eu
           if [ -n "$IN_LR" ]; then export DC_LR="$IN_LR"; fi
           if [ -n "$IN_STAPEL" ]; then export DC_STAPEL="$IN_STAPEL"; fi
-          exodus build -c exodus-prophecy-train-transformer.json 2>&1 | tee berichte/build_transformer.log
-          ./prophecy_train_transformer 2>&1 | tee berichte/4_transformer.log
+          if [ "$IN_FRISCH" = "true" ]; then rm -fv aiondb/prophecy_transformer_weights.kvwal; fi
+          case "$IN_TRANSFORMER" in
+            voll)    ziel=exodus-prophecy-train-voll.json;        bin=prophecy_train_voll ;;
+            rezepte) ziel=exodus-prophecy-train-transformer.json; bin=prophecy_train_transformer ;;
+            *) echo "unbekannter Transformer: $IN_TRANSFORMER"; exit 1 ;;
+          esac
+          echo "Transformer: $IN_TRANSFORMER ($bin)"
+          echo "TRANSFORMER_ART=$IN_TRANSFORMER" >> "$GITHUB_ENV"
+          exodus build -c "$ziel" 2>&1 | tee berichte/build_transformer.log
+          "./$bin" 2>&1 | tee berichte/4_transformer.log
 
       - name: 5 Chance-Kopf
         if: contains(format(' {0} ', inputs.schritte), ' 5-chance ') || contains(format(' {0} ', inputs.schritte), ' alles ')
@@ -486,6 +512,7 @@ jobs:
             "aiml_version": os.environ.get("AIML_VERSION"),
             "aiml_package_sha256": os.environ.get("AIML_PAKET_SHA256"),
             "steps": os.environ.get("SCHRITTE"),
+            "transformer": os.environ.get("TRANSFORMER_ART"),
             "epochs": os.environ.get("DC_EPOCHEN", "default"),
             "cs_epochs": os.environ.get("CS_EPOCHEN", "default"),
             "stores": sorted(f for f in os.listdir("aiondb") if f.startswith("prophecy_")),

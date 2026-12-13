@@ -53,8 +53,25 @@
             - call: [reihe.push, rdx]
             - set: [rdx, { "+": [rdx, 1] }]
 
+      # 12 Epochen und 3e-4 sind die Vorgabe (der Stand, den der Server als
+      # "voll-12ep" fuehrt).  `DC_EPOCHEN` und `DC_LR` setzen sie um -- wie
+      # beim Rezept-Trainer und den Koepfen; leer oder <= 0 gilt nicht.
       - decl: [lr_ziel, f32, 0.0003]
       - decl: [n_epochen, i32, 12]
+      - decl: [umg, map<string:string>, { call: [sys.env] }]
+      - if:
+          condition: { eq: [{ call: [umg.has, "DC_EPOCHEN"] }, 1] }
+          then:
+            - decl: [e_txt, string, { call: [umg.get, "DC_EPOCHEN"] }]
+            - decl: [e_zahl, i32, { call: [e_txt.parse_i32] }]
+            - if: { condition: { gt: [e_zahl, 0] }, then: [{ set: [n_epochen, e_zahl] }] }
+      - if:
+          condition: { eq: [{ call: [umg.has, "DC_LR"] }, 1] }
+          then:
+            - decl: [l_txt, string, { call: [umg.get, "DC_LR"] }]
+            - decl: [l_zahl, f32, { call: [l_txt.parse_f32] }]
+            - if: { condition: { gt: [l_zahl, 0.0] }, then: [{ set: [lr_ziel, l_zahl] }] }
+      - call: [log.info, "voll: ${n_epochen} Epochen, lr ${lr_ziel}"]
       - decl: [epoche, i32, 0]
       - while:
           condition: { lt: [epoche, n_epochen] }

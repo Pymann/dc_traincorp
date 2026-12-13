@@ -37,7 +37,7 @@ Die Reihenfolge ist nicht beliebig — jede Stufe sitzt auf der vorigen.
 | 1 | `exodus-prophecy.json` | `prophecy_build` | `prophecy_atlas`, `prophecy_vocab` |
 | 2 | `exodus-prophecy-pretrain.json` | `prophecy_pretrain` | `prophecy_embedding_weights` |
 | 3 | `exodus-prophecy-item-head.json` u. a. | `prophecy_train_*_head` | die fünf Köpfe |
-| 4 | `exodus-prophecy-train-transformer.json` | `prophecy_train_transformer` | `prophecy_transformer_weights` |
+| 4 | `exodus-prophecy-train-voll.json` (Vorgabe) oder `exodus-prophecy-train-transformer.json` | `prophecy_train_voll` / `prophecy_train_transformer` | `prophecy_transformer_weights` |
 | 5 | `exodus-prophecy-chance-kopf.json` | `prophecy_train_chance_kopf` | `prophecy_chance_head` |
 
 Dazu zwei Prüfungen, die keine Gewichte brauchen:
@@ -78,6 +78,33 @@ exodus `fd39730` packt `pyproject.toml` alle `exodus*`-Pakete.
 
 aiml wird **nicht gebaut**, sondern aus kontor geladen (siehe „Der
 Übersetzer kommt aus kontor“).
+
+### Der Transformer: alle vier Aufgaben
+
+Seit 13.12.2026 trainiert Schritt 4 **einen** Transformer über alle vier
+Aufgaben: Rezepte, Entdeckungen, Fertigkeiten und Kampffertigkeiten
+(`prophecy/sources/train_voll_app.aiml`, Build-Ziel
+`exodus-prophecy-train-voll.json`, Binary `prophecy_train_voll`). Das Spiel
+fragt genau diese vier ab (datacreatures, `TransformerQuelle`, Version
+`voll-12ep`). Bis dahin lief in der CI nur der Rezept-Trainer
+(`train_transformer_app`), ein Paket daraus kannte drei der vier Aufgaben
+nicht.
+
+| Eingabe | Wert |
+|---|---|
+| `transformer` | `voll` (Vorgabe): alle vier Korpora, 58.428 Folgen, 12 Epochen, lr 3·10⁻⁴; `rezepte`: nur Rezepte wie bisher, 60 Epochen |
+| `transformer_frisch` | an: `prophecy_transformer_weights` vorher löschen und von Null anfangen; aus: auf dem geladenen Stand (`vorstand`/`vorlauf`) weitertrainieren |
+| `epochen`, `lernrate` | gelten auch für `prophecy_train_voll` (`DC_EPOCHEN`, `DC_LR`) |
+
+Beide Trainer schreiben denselben Store; `models.json` nennt unter
+`transformer`, welcher lief. Der Vier-Aufgaben-Trainer sichert nach **jeder**
+Epoche, ein Abbruch kostet also nur die laufende. Lokal gemessen (4 Kerne,
+aiml v2.0.0.18): Kodieren der vier Korpora 26 s, rund **12 min je Epoche**,
+Verlust nach 10.000 Folgen der ersten Epoche 8,62 → 6,18. 12 Epochen passen
+damit in einen Job.
+
+Beispiel, nur den Transformer neu: `schritte` = `4-transformer`,
+`vorstand` = `latest`, `transformer` = `voll`, `transformer_frisch` an.
 
 ### Einzelne Köpfe neu trainieren
 
@@ -307,12 +334,12 @@ valgrind und Leak-Gate grün sind:
 
 ```
 generic/aiml/<commit-sha>/aiml-x86_64-linux.tar.gz   jeder grüne master-Commit
-generic/aiml/<tag>/aiml-x86_64-linux.tar.gz          jedes v*-Release, z. B. v2.0.0.10
+generic/aiml/<tag>/aiml-x86_64-linux.tar.gz          jedes v*-Release, z. B. v2.0.0.18
 generic/aiml/latest/aiml-x86_64-linux.tar.gz         das letzte Release der v1-Reihe
 ```
 
 Welcher Stand geladen wird, sagt die Eingabe **`aiml_version`**: Vorgabe
-**`v2.0.0.10`**, sonst ein anderes v2-Tag oder ein masterv2-Commit. Liegt der
+**`v2.0.0.18`**, sonst ein anderes v2-Tag oder ein masterv2-Commit. Liegt der
 Stand nicht in kontor, bricht der Lauf ab; gebaut wird nicht mehr.
 
 **Seit 03.12.2026 spricht dieser Baum aiml v2.** Die v2-Reihe (Zweig
@@ -322,6 +349,14 @@ Stand nicht in kontor, bricht der Lauf ab; gebaut wird nicht mehr.
 sind `idx: [s, i, v]`. Die alten Namen übersetzt v2 nicht mehr, die neuen
 kennt v1 nicht. `latest` zeigt in kontor immer auf die v1-Reihe (v2-Tags
 verschieben `latest/` nie), darum weist der Workflow `latest` und `v1*` ab.
+**v2.0.0.18** (13.12.2026, von v2.0.0.10): bringt den Backward für
+`tensor.transpose`, `concat` über N Dimensionen und Broadcast bei `mul`/`sub`
+(aiml f01e647, spec/50 §14.2). Dazwischen (v2.0.0.11–.17) kamen `let`,
+Union-Typen, der `json`-Lesewert und Division durch null als Ausnahme statt
+SIGFPE; keiner dieser Namen wird hier als Bezeichner benutzt. Geprüft mit dem
+Release-Paket: alle elf Build-Ziele bauen, `rezept_probe` 2.497 Prüfungen
+ohne Fehler, Atlas und eine Epoche `prophecy_train_voll` laufen an.
+
 Umgestellt wurde mit `scripts/migrate_v2.py` aus datacreatures, gesteuert von
 den Meldungen von `aiml --check` (Einzelheiten dort in
 `doc/architecture/aiml_v2_umstieg_2026-12-03.md`). Code, der aus datacreatures
@@ -368,7 +403,8 @@ entscheidet — der harte Deckel ist die Wanduhr, nicht die Rechenleistung.
 | 1 Atlas + Wortschatz | — | einmal | **Sekunden** | klein |
 | 2 Embedding | 1:49 | `DC_EPOCHEN` | 15 Epochen ≈ **27 min** | 108 MB |
 | 3 Kopf (item_head) | — | — | **2,9 s** | 74 MB |
-| 4 Transformer | ~90 s | **60** | **≈ 90 min** | — |
+| 4 Transformer (nur Rezepte) | ~90 s | **60** | **≈ 90 min** | — |
+| 4 Transformer (alle vier, 13.12.2026) | ~12 min | **12** | **≈ 2½ h** | — |
 | 5 Chance-Kopf | — | `CS_EPOCHEN` | nicht gemessen | — |
 
 Die ganze Kette liegt damit grob bei zwei Stunden und passt in einen Job. Der
