@@ -340,12 +340,12 @@ valgrind und Leak-Gate grün sind:
 
 ```
 generic/aiml/<commit-sha>/aiml-x86_64-linux.tar.gz   jeder grüne master-Commit
-generic/aiml/<tag>/aiml-x86_64-linux.tar.gz          jedes v*-Release, z. B. v2.0.0.18
+generic/aiml/<tag>/aiml-x86_64-linux.tar.gz          jedes v*-Release, z. B. v2.0.0.19
 generic/aiml/latest/aiml-x86_64-linux.tar.gz         das letzte Release der v1-Reihe
 ```
 
 Welcher Stand geladen wird, sagt die Eingabe **`aiml_version`**: Vorgabe
-**`v2.0.0.18`**, sonst ein anderes v2-Tag oder ein masterv2-Commit. Liegt der
+**`v2.0.0.19`**, sonst ein anderes v2-Tag oder ein masterv2-Commit. Liegt der
 Stand nicht in kontor, bricht der Lauf ab; gebaut wird nicht mehr.
 
 **Seit 03.12.2026 spricht dieser Baum aiml v2.** Die v2-Reihe (Zweig
@@ -362,6 +362,24 @@ Union-Typen, der `json`-Lesewert und Division durch null als Ausnahme statt
 SIGFPE; keiner dieser Namen wird hier als Bezeichner benutzt. Geprüft mit dem
 Release-Paket: alle elf Build-Ziele bauen, `rezept_probe` 2.497 Prüfungen
 ohne Fehler, Atlas und eine Epoche `prophecy_train_voll` laufen an.
+
+**v2.0.0.19** (14.12.2026): Ergebnis einer Prüfung aller Rechenoperationen
+gegen float64-Referenzen (aiml cbb08f7, spec/50 §6, §8, §10, §18.1).
+`add`/`sub`/`mul`/`div` broadcasten nach NumPy-Regel für beide Operanden,
+`softmax` normiert entlang der genannten Dimension (ohne Angabe die letzte),
+`div` hat einen Backward, Summen laufen in doppelter Genauigkeit, und
+Argumente, die nicht passen, sind ein Fehler (`[AIML] FATAL …` und `null`)
+statt eines stillen Ersatzwerts. Neu ist `tensor.log_softmax`: der
+CE-Verlust in `heads.aiml` rechnet damit statt mit `log(softmax(x))`, weil
+`tensor.log` als `log(x + 1e-10)` Verlust und Gradient einer Klasse unter
+p ≈ 1e-9 kappt. **Verluste aus Läufen ab diesem Stand sind darum mit
+früheren nicht eins zu eins vergleichbar** (höher, wo eine Zielklasse fast
+ausgeschlossen wurde); `heads.aiml` braucht mindestens v2.0.0.19. Angepasst
+wurde ein Aufruf: `tensor.slice` im Chance-Kopf gab eine Länge statt eines
+Endindex. Geprüft mit dem Release-Paket per JIT auf frischen Stores: Atlas,
+Embedding, Item-Kopf, Transformer `voll` und Chance-Kopf laufen ohne
+Fehlermeldung an; Skill-, Kampfskill-, Weltwesen- und Kampfwert-Kopf liefen
+so mit einem lokalen Build desselben Commits.
 
 Umgestellt wurde mit `scripts/migrate_v2.py` aus datacreatures, gesteuert von
 den Meldungen von `aiml --check` (Einzelheiten dort in

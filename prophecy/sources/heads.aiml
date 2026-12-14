@@ -80,8 +80,9 @@
           args: [[logits, tensor], [target_data, tensor]]
           return: tensor
           body:
-            - decl: [probs, tensor, { call: [tensor.softmax, logits, 1] }]
-            - decl: [logp,  tensor, { call: [tensor.log, probs] }]
+            # log_softmax statt log(softmax): tensor.log rechnet log(x + 1e-10) und kappt damit
+            # Loss und Gradient einer Klasse unter p ~ 1e-9 (aiml spec/50 §10, ab v2.0.0.19).
+            - decl: [logp,  tensor, { call: [tensor.log_softmax, logits, 1] }]
             - decl: [tlp,   tensor, { call: [tensor.mul, logp, target_data] }]
             - decl: [neg,   tensor, { call: [tensor.neg, tlp] }]
             - decl: [loss,  tensor, { call: [tensor.sum, neg, -1] }]
