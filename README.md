@@ -103,6 +103,12 @@ aiml v2.0.0.18): Kodieren der vier Korpora 26 s, rund **12 min je Epoche**,
 Verlust nach 10.000 Folgen der ersten Epoche 8,62 → 6,18. 12 Epochen passen
 damit in einen Job.
 
+Auf dem Runner, Lauf #40 (13./14.12.2026, `4-transformer`, `voll`,
+`transformer_frisch`, `vorstand` = `latest`, aiml v2.0.0.18): **13:26 min je
+Epoche, 12 Epochen in 2 h 42 min**, Verlust 3,58 → 2,42 → 2,15 (Epoche 4) →
+2,05 (Epoche 11), am Ende kaum noch fallend. Gate 296/298/298/293 angenommen.
+Paket `generic/datacreatures/prophecy/40-4a1ad5a5c4c2/`, 59 MB, auch `latest`.
+
 Beispiel, nur den Transformer neu: `schritte` = `4-transformer`,
 `vorstand` = `latest`, `transformer` = `voll`, `transformer_frisch` an.
 
@@ -404,7 +410,7 @@ entscheidet — der harte Deckel ist die Wanduhr, nicht die Rechenleistung.
 | 2 Embedding | 1:49 | `DC_EPOCHEN` | 15 Epochen ≈ **27 min** | 108 MB |
 | 3 Kopf (item_head) | — | — | **2,9 s** | 74 MB |
 | 4 Transformer (nur Rezepte) | ~90 s | **60** | **≈ 90 min** | — |
-| 4 Transformer (alle vier, 13.12.2026) | ~12 min | **12** | **≈ 2½ h** | — |
+| 4 Transformer (alle vier, 13.12.2026) | ~12 min (Runner 13:26) | **12** | **≈ 2¾ h** (Lauf #40) | — |
 | 5 Chance-Kopf | — | `CS_EPOCHEN` | nicht gemessen | — |
 
 Die ganze Kette liegt damit grob bei zwei Stunden und passt in einen Job. Der
