@@ -41,6 +41,10 @@ EINSTELLUNGEN = {
     "alt":   {REZ: (1.4, 20), ENT: (1.2, 10), FRT: (1.4, 40), KPF: (1.6, 40), "mat": 6},
     "neu":   {REZ: (1.4, 20), ENT: (1.0, 100), FRT: (1.4, 40), KPF: (1.6, 40), "mat": 16},
     "e_k40": {ENT: (1.0, 40), "mat": 16},
+    # Fertigkeit und Kampf mit kuehlerer Ziehung: wieviel Beuteltreue
+    # kostet die Temperatur?
+    "z_t10": {FRT: (1.0, 10), KPF: (1.0, 10), "mat": 16},
+    "z_t07": {FRT: (0.7, 5), KPF: (0.7, 5), "mat": 16},
 }
 
 
@@ -110,7 +114,7 @@ def auftrag(pfad, klein=False):
     for einst in ("alt", "neu", "e_k40"):
         for i, t in enumerate(ent_wahl):
             zeile(einst, ENT, t[1], 2000 + i, t[2])
-    for einst in ("alt",):
+    for einst in ("alt", "z_t10", "z_t07"):
         for i, t in enumerate(jede_n(frt, n_frt)):
             zeile(einst, FRT, t[1], 3000 + i, t[3])
         for i, t in enumerate(jede_n(kpf, n_kpf)):
@@ -261,14 +265,24 @@ def auswerten(verz, github=False):
     zeilen_md.append(kollaps_zeile("Fertigkeit", [e["skill"] for e in wahl("alt", FRT) if e["gueltig"] == "1"]))
     zeilen_md.append(kollaps_zeile("Kampffertigkeit", [e["skill"] for e in wahl("alt", KPF) if e["gueltig"] == "1"]))
     zeilen_md.append("")
+    zeilen_md.append("## Fertigkeit und Kampf je Ziehung\n")
+    zeilen_md.append("| Aufgabe | Einstellung | Ziehungen | gültig | Ziel des Beutels | Klassen gesehen | häufigstes |")
+    zeilen_md.append("|---|---|---|---|---|---|---|")
     for name, aufgabe, feld, korpus, ziel_idx in (("Fertigkeit", FRT, "skill", frt, 3), ("Kampffertigkeit", KPF, "skill", kpf, 2)):
-        g = [e for e in wahl("alt", aufgabe) if e["gueltig"] == "1"]
-        w = wahl("alt", aufgabe)
         klassen = {t[ziel_idx] for t in korpus}
-        gesehen = {e[feld] for e in g}
-        tr = sum(1 for e in g if e[feld] == e["ziel"])
-        zeilen_md.append(f"{name}: {len(gesehen & klassen)} von {len(klassen)} Klassen in {len(w)} Ziehungen, gültig {100 * len(g) / max(len(w), 1):.1f} %, Ziel des Beutels {100 * tr / max(len(g), 1):.1f} %.\n")
-        notizen.append(f"{name}: {len(gesehen & klassen)}/{len(klassen)} Klassen, Ziel {100 * tr / max(len(g), 1):.1f} %")
+        for einst in ("alt", "z_t10", "z_t07"):
+            w = wahl(einst, aufgabe)
+            if not w:
+                continue
+            g = [e for e in w if e["gueltig"] == "1"]
+            gesehen = {e[feld] for e in g}
+            tr = sum(1 for e in g if e[feld] == e["ziel"])
+            z = collections.Counter(e[feld] for e in g)
+            top = f"{100 * z.most_common(1)[0][1] / len(g):.1f} %" if g else "–"
+            t, k = EINSTELLUNGEN[einst][aufgabe]
+            zeilen_md.append(f"| {name} | {einst} (T {t}, top_k {k}) | {len(w)} | {100 * len(g) / max(len(w), 1):.1f} % | {100 * tr / max(len(g), 1):.1f} % | {len(gesehen & klassen)} von {len(klassen)} | {top} |")
+            notizen.append(f"{name} {einst} (T {t}, k {k}): Ziel {100 * tr / max(len(g), 1):.1f} %, {len(gesehen & klassen)}/{len(klassen)} Klassen, haeufigstes {top}")
+    zeilen_md.append("")
     zeilen_md.append("## Feste Beutel (Einstellung neu, gleiche Eingabe, viele Saaten)\n")
     zeilen_md.append("| Aufgabe | Beutel | Ziehungen | gültig | verschieden | häufigstes |")
     zeilen_md.append("|---|---|---|---|---|---|")
