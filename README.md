@@ -152,6 +152,36 @@ neue (`neu`) und für Entdeckungen zusätzlich T 1,0 / top_k 40 (`e_k40`).
 Etwa 7.200 Erzeugungen. Die Kernzahlen stehen als Notizen am Lauf, die
 Tabellen in der Zusammenfassung und in `berichte/welt_messung.md`.
 
+**Gemessen am 14.12.2026** (Lauf #42, Paket `40-4a1ad5a5c4c2` = `latest`,
+aiml v2.0.0.19; Gewichte aus Lauf #40 unter v2.0.0.18 trainiert, die
+Vorwärtsrechnung des Transformers ist in beiden Ständen gleich):
+
+| | alt | neu |
+|---|---|---|
+| Rezepte mit ≥ 4 Zutaten erzeugt (518 Beutel) | 0, höchstens 3 Zutaten | 219 (42 %), bis 8 |
+| Rezeptausgabe = Ziel des Beutels | 51,0 % | 50,8 % |
+| Entdeckungen: Zutaten im Ertrag (von 179) | 103 | 132 (Korpus: 138) |
+| Entdeckungen: Rezepte bedienbar (von 259) | 144 | 204 (Korpus: 201) |
+| Entdeckungen: verschiedene Funde | 954 | 1.096 (Korpus: 1.120) |
+| Fundart = Ziel des Beutels | 77,7 % | 79,5 % |
+
+T 1,0 / top_k 40 lag dazwischen (127 Zutaten, 193 Rezepte); darum top_k 100.
+
+Kein Kollaps: das häufigste Ergebnis hat bei Rezeptausgabe, Ertrag,
+Fertigkeit und Kampffertigkeit 1–3 %, die normierte Entropie liegt bei
+0,92–0,98. Fertigkeiten treffen 242 von 253 Klassen, Kampffertigkeiten 149
+von 166. Feste Beutel mit 50 Saaten liefern 3–46 verschiedene Ergebnisse;
+die engsten (ein Rezeptbeutel 80 % `gem`, ein Fertigkeitsbeutel 76 %
+`haggling`) sind Beutel mit eindeutigem Ziel. Leere Fundnamen (rund 22 %)
+sind die Fundart `nothing`, im Korpus 20 %.
+
+Kein Wegdriften von den Daten (Lehrerzwang hinter dem Beutel, je 400
+Folgen): Rezepte 97,8 % der Token richtig (Verlust 0,15), Fertigkeiten
+92,8 % (0,35), Kampf 76,7 % (0,94), Entdeckungen 59,4 % (1,40; Namen und
+Marken sind im Korpus zufällig gezogen, ganz richtig ist darum kaum eine
+Folge). Schwach ist die Bindung an den Beutel im Kampf: die erzeugte
+Kampffertigkeit ist nur in 15,1 % die des Beutels (Fertigkeiten 68,2 %).
+
 Beispiel, die Gewichte in kontor messen, ohne etwas hochzuladen:
 `schritte` = `6-messen`, `vorstand` = `latest`, `kontor` aus. `6-messen`
 läuft nicht mit `alles` und lädt nie etwas nach kontor.
