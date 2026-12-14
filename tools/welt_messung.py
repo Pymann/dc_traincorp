@@ -43,6 +43,8 @@ EINSTELLUNGEN = {
     "alt":   {REZ: (1.4, 20), ENT: (1.2, 10), FRT: (1.4, 40), KPF: (1.6, 40), "mat": 6},
     "neu":   {REZ: (1.4, 20), ENT: (1.0, 100), FRT: (0.7, 5), KPF: (0.7, 5), "mat": 16},
     "e_k40": {ENT: (1.0, 40), "mat": 16},
+    "e_t13": {ENT: (1.3, 100), "mat": 16},
+    "e_t16": {ENT: (1.6, 200), "mat": 16},
     # Fertigkeit und Kampf mit kuehlerer Ziehung: wieviel Beuteltreue
     # kostet die Temperatur?
     "z_t10": {FRT: (1.0, 10), KPF: (1.0, 10), "mat": 16},
@@ -112,7 +114,7 @@ def auftrag(pfad, klein=False):
             for j, bag in enumerate(samples[rid][:n_rez_bags]):
                 zeile(einst, REZ, bag, 1000 + j, rid)
     ent_wahl = jede_n(ent, n_ent)
-    for einst in ("alt", "neu", "e_k40"):
+    for einst in ("alt", "neu", "e_k40", "e_t13", "e_t16"):
         for i, t in enumerate(ent_wahl):
             zeile(einst, ENT, t[1], 2000 + i, t[2])
     for einst in ("alt", "z_t10", "neu"):
@@ -235,7 +237,7 @@ def auswerten(verz, github=False):
             korpus_namen.add(t[6])
     kg = korpus_gesehen & set(alle_zutaten)
     zeilen_md.append(f"| Korpus selbst | {len(w_neu)} | – | – | {len(korpus_namen)} | {len(kg)} von {len(alle_zutaten)} | {bedienbar(korpus_gesehen)} |")
-    for einst in ("alt", "neu", "e_k40"):
+    for einst in ("alt", "neu", "e_k40", "e_t13", "e_t16"):
         w = wahl(einst, ENT)
         if not w:
             continue
