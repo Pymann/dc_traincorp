@@ -1,0 +1,259 @@
+# Welt-Messung: Kollaps, Erreichbarkeit und Treue zu den Trainingsdaten,
+# gemessen an den GELADENEN Gewichten (prophecy_transformer_weights).
+#
+# Die App rechnet nur; ausgewertet wird in tools/welt_messung.py.  Sie hat
+# zwei Teile:
+#
+# 1. Erzeugen.  Eine Auftragsdatei (TSV, von tools/welt_messung.py
+#    geschrieben) nennt je Zeile Einstellung, Aufgabe, Temperatur, top_k,
+#    Budget fuer <mat>, Beutel und Saat.  Jede Zeile laeuft durch
+#    `erzeuge_gueltig` wie im Spiel (Masken, Regel, bis zu 16 Versuche) und
+#    landet mit ihren Abschnitten in der Ergebnisdatei.
+#
+# 2. Lehrerzwang.  Fuer jede Aufgabe ein fester Ausschnitt der echten
+#    Trainingsfolgen: wie oft ist das wahrscheinlichste Token das richtige,
+#    gezaehlt nur hinter dem Beutel (der Beutel ist Eingabe in zufaelliger
+#    Reihenfolge und damit nicht vorhersagbar), und der mittlere Verlust dort.
+#    Liegen die Werte hoch, haengen die Gewichte an den Daten; driften sie,
+#    faellt das hier zuerst auf.
+#
+# Umgebung: DC_MESS_AUFTRAG (Vorgabe berichte/welt_auftrag.tsv),
+# DC_MESS_ERGEBNIS (berichte/welt_ergebnis.tsv), DC_MESS_LEHRER
+# (berichte/welt_lehrer.tsv), DC_MESS_LEHRER_N (Folgen je Aufgabe, 400).
+- import: "prophecy/sources/erzeuger.aiml"
+- import: "prophecy/sources/trainingsdaten.aiml"
+
+- def:
+    name: umgebung
+    args: [[umg, map<string:string>], [name, string], [vorgabe, string]]
+    return: string
+    body:
+      - if:
+          condition: { eq: [{ call: [umg.has, name] }, 1] }
+          then:
+            - decl: [wert, string, { call: [umg.get, name] }]
+            - if: { condition: { gt: [wert.len, 0] }, then: [{ return: wert }] }
+      - return: vorgabe
+
+# Tabs und Zeilenumbrueche duerfen in keinem Feld stehen.
+- def:
+    name: feld
+    args: [[txt, string]]
+    return: string
+    body:
+      - decl: [aus, string, { call: [txt.replace, "\t", " "] }]
+      - return: { call: [aus.replace, "\n", " "] }
+
+- def:
+    name: erzeugen
+    args: [[erz, ref<Erzeuger>], [auftrag, string], [ergebnis, string]]
+    return: i32
+    body:
+      - decl: [text, string, { call: [io.read_file, auftrag] }]
+      - if:
+          condition: { eq: [text.len, 0] }
+          then:
+            - call: [log.error, "welt: Auftrag '${auftrag}' fehlt oder ist leer"]
+            - return: -1
+      - decl: [zeilen, list<string>, { call: [text.split, "\n"] }]
+      - decl: [datei, file_handle, { call: [io.open, ergebnis, "w"] }]
+      - if:
+          condition: { eq: [datei, null] }
+          then:
+            - call: [log.error, "welt: '${ergebnis}' nicht schreibbar"]
+            - return: -1
+      - call: [io.write, datei, "lfd\teinstellung\taufgabe\tgueltig\tversuche\tout\tmat\ttool\tskill\ttype\tart\ttags\tertrag\tname\tgrund\n"]
+      - decl: [n_ok, i32, 0]
+      - decl: [n_zeilen, i32, 0]
+      - decl: [t_start, i64, { call: [time.now] }]
+      - decl: [pos, i32, 0]
+      - while:
+          condition: { lt: [pos, zeilen.len] }
+          body:
+            - decl: [zle, string, { at: [zeilen, pos] }]
+            - decl: [spl, list<string>, { call: [zle.split, "\t"] }]
+            - if:
+                condition: { ge: [spl.len, 8] }
+                then:
+                  - decl: [lfd, string, { at: [spl, 0] }]
+                  - decl: [einst, string, { at: [spl, 1] }]
+                  - decl: [aufgabe, string, { at: [spl, 2] }]
+                  - decl: [t_txt, string, { at: [spl, 3] }]
+                  - decl: [k_txt, string, { at: [spl, 4] }]
+                  - decl: [m_txt, string, { at: [spl, 5] }]
+                  - decl: [beutel, string, { at: [spl, 6] }]
+                  - decl: [s_txt, string, { at: [spl, 7] }]
+                  - call: [erz.ziehung_je, aufgabe, { call: [t_txt.parse_f32] }, { call: [k_txt.parse_i32] }]
+                  - call: [erz.abschnitt_max, "<mat>", { call: [m_txt.parse_i32] }]
+                  - decl: [saat, i64, { cast: [{ call: [s_txt.parse_i32] }, i64] }]
+                  - decl: [fls, list<i32>, { call: [erz.erzeuge_gueltig, aufgabe, beutel, saat] }]
+                  - decl: [gut, i32, 0]
+                  - if: { condition: { gt: [fls.len, 0] }, then: [{ set: [gut, 1] }, { set: [n_ok, { "+": [n_ok, 1] }] }] }
+                  - decl: [grd, string, ""]
+                  - if: { condition: { eq: [gut, 0] }, then: [{ set: [grd, erz.grund] }] }
+                  - decl: [z_out, string, { call: [erz.abschnitt_text, fls, "<out>"] }]
+                  - decl: [z_mat, string, { call: [erz.abschnitt_text, fls, "<mat>"] }]
+                  - decl: [z_too, string, { call: [erz.abschnitt_text, fls, "<tool>"] }]
+                  - decl: [z_ski, string, { call: [erz.abschnitt_text, fls, "<skill>"] }]
+                  - decl: [z_typ, string, { call: [erz.abschnitt_text, fls, "<type>"] }]
+                  - decl: [z_art, string, { call: [erz.abschnitt_text, fls, "<art>"] }]
+                  - decl: [z_tag, string, { call: [erz.abschnitt_text, fls, "<tags>"] }]
+                  - decl: [z_ert, string, { call: [erz.abschnitt_text, fls, "<ertrag>"] }]
+                  - decl: [z_nam, string, { call: [erz.abschnitt_text, fls, "<name>"] }]
+                  - decl: [zeile_aus, string, "${lfd}\t${einst}\t${aufgabe}\t${gut}\t${erz.versuche}"]
+                  - set: [zeile_aus, "${zeile_aus}\t${{ call: [feld, z_out] }}\t${{ call: [feld, z_mat] }}\t${{ call: [feld, z_too] }}"]
+                  - set: [zeile_aus, "${zeile_aus}\t${{ call: [feld, z_ski] }}\t${{ call: [feld, z_typ] }}\t${{ call: [feld, z_art] }}"]
+                  - set: [zeile_aus, "${zeile_aus}\t${{ call: [feld, z_tag] }}\t${{ call: [feld, z_ert] }}\t${{ call: [feld, z_nam] }}"]
+                  - set: [zeile_aus, "${zeile_aus}\t${{ call: [feld, grd] }}\n"]
+                  - call: [io.write, datei, zeile_aus]
+                  - set: [n_zeilen, { "+": [n_zeilen, 1] }]
+                  - if:
+                      condition: { eq: [{ "%": [n_zeilen, 500] }, 0] }
+                      then:
+                        - decl: [t_jetzt, i64, { call: [time.now] }]
+                        - decl: [dauer, i64, { "-": [t_jetzt, t_start] }]
+                        - call: [log.info, "welt: ${n_zeilen} erzeugt, ${n_ok} gueltig, ${dauer} ms"]
+            - set: [pos, { "+": [pos, 1] }]
+      - call: [io.close, datei]
+      - call: [log.info, "welt: ${n_zeilen} Auftraege, ${n_ok} gueltig"]
+      - return: n_zeilen
+
+# Lehrerzwang fuer EINE Aufgabe.  Jede `schritt`-te Folge, hoechstens `n_max`.
+- def:
+    name: lehrer
+    args: [[erz, ref<Erzeuger>], [dat, ref<Trainingsdaten>], [aufgabe, string], [n_max, i32], [datei, file_handle]]
+    body:
+      - decl: [n_marken, i32, erz.fge.n_marken]
+      - decl: [bag_m, i32, { call: [erz.fge.marke, "<bag>"] }]
+      - decl: [n_folgen, i32, { call: [dat.zahl] }]
+      - if: { condition: { eq: [n_folgen, 0] }, then: [{ return: null }] }
+      - decl: [schritt, i32, { "/": [n_folgen, n_max] }]
+      - if: { condition: { lt: [schritt, 1] }, then: [{ set: [schritt, 1] }] }
+      - decl: [n_pos, i32, 0]
+      - decl: [n_treffer, i32, 0]
+      - decl: [n_ganz, i32, 0]
+      - decl: [n_gezaehlt, i32, 0]
+      - decl: [summe, f32, 0.0]
+      - decl: [sdx, i32, 0]
+      - while:
+          condition: { "&&": [{ lt: [sdx, n_folgen] }, { lt: [n_gezaehlt, n_max] }] }
+          body:
+            - decl: [beg, i32, { call: [dat.start_von, sdx] }]
+            - decl: [lng, i32, { call: [dat.laenge_von, sdx] }]
+            - decl: [npos, i32, { "-": [lng, 1] }]
+            # Erste Abschnittsmarke hinter dem Beutel: aus_ab da ist die Folge
+            # Ausgabe.  Position 0 ist die Aufgabe, 1 der <bag>.
+            - decl: [aus_ab, i32, -1]
+            - decl: [qdx, i32, 2]
+            - while:
+                condition: { "&&": [{ lt: [qdx, lng] }, { lt: [aus_ab, 0] }] }
+                body:
+                  - decl: [tok_q, i32, { call: [dat.token_bei, { "+": [beg, qdx] }] }]
+                  - if:
+                      condition: { "&&": [{ lt: [tok_q, n_marken] }, { neq: [tok_q, bag_m] }] }
+                      then:
+                        - decl: [wort_q, string, { call: [erz.fge.wort, tok_q] }]
+                        - if: { condition: { eq: [{ call: [wort_q.starts_with, "<"] }, 1] }, then: [{ set: [aus_ab, qdx] }] }
+                  - set: [qdx, { "+": [qdx, 1] }]
+            - if:
+                condition: { "&&": [{ gt: [aus_ab, 1] }, { gt: [npos, aus_ab] }] }
+                then:
+                  - call: [tensor.begin_graph]
+                  - call: [tensor.no_grad_begin]
+                  - decl: [ein_t, tensor, { call: [tensor.zeros, npos] }]
+                  - decl: [soll_t, tensor, { call: [tensor.zeros, npos] }]
+                  - decl: [pdx, i32, 0]
+                  - while:
+                      condition: { lt: [pdx, npos] }
+                      body:
+                        - decl: [tin, i32, { call: [dat.token_bei, { "+": [beg, pdx] }] }]
+                        - decl: [tso, i32, { call: [dat.token_bei, { "+": [{ "+": [beg, pdx] }, 1] }] }]
+                        - idx: [ein_t, pdx, { cast: [tin, f32] }]
+                        # Nur die Ausgabe zaehlt: Ziele vor `aus_ab` ausblenden
+                        # (cross_entropy ueberspringt Ziele < 0).
+                        - if:
+                            condition: { lt: [{ "+": [pdx, 1] }, aus_ab] }
+                            then: [{ idx: [soll_t, pdx, -1.0] }]
+                            else: [{ idx: [soll_t, pdx, { cast: [tso, f32] }] }]
+                        - set: [pdx, { "+": [pdx, 1] }]
+                  - decl: [logits, tensor, { call: [erz.mdl.vorwaerts, ein_t, npos] }]
+                  - decl: [verlust, tensor, { call: [tensor.cross_entropy, logits, soll_t, npos] }]
+                  - set: [summe, { "+": [summe, { call: [verlust.item] }] }]
+                  - decl: [best, tensor, { call: [tensor.argmax, logits, 1] }]
+                  - decl: [alle, i32, 1]
+                  - decl: [rdx, i32, { "-": [aus_ab, 1] }]
+                  - while:
+                      condition: { lt: [rdx, npos] }
+                      body:
+                        - decl: [tso2, i32, { call: [dat.token_bei, { "+": [{ "+": [beg, rdx] }, 1] }] }]
+                        - decl: [bst, f32, { at: [best, rdx] }]
+                        - set: [n_pos, { "+": [n_pos, 1] }]
+                        - if:
+                            condition: { eq: [{ cast: [bst, i32] }, tso2] }
+                            then: [{ set: [n_treffer, { "+": [n_treffer, 1] }] }]
+                            else: [{ set: [alle, 0] }]
+                        - set: [rdx, { "+": [rdx, 1] }]
+                  - call: [tensor.no_grad_end]
+                  - set: [n_ganz, { "+": [n_ganz, alle] }]
+                  - set: [n_gezaehlt, { "+": [n_gezaehlt, 1] }]
+            - set: [sdx, { "+": [sdx, schritt] }]
+      - decl: [mittel, f32, 0.0]
+      - if: { condition: { gt: [n_gezaehlt, 0] }, then: [{ set: [mittel, { "/": [summe, { cast: [n_gezaehlt, f32] }] }] }] }
+      - call: [io.write, datei, "${aufgabe}\t${n_gezaehlt}\t${n_pos}\t${n_treffer}\t${n_ganz}\t${mittel}\n"]
+      - call: [log.info, "welt lehrer ${aufgabe}: ${n_gezaehlt} Folgen, ${n_treffer}/${n_pos} Ausgabetoken richtig, ${n_ganz} Folgen ganz richtig, Verlust ${mittel}"]
+
+- def:
+    name: main
+    args: []
+    return: i32
+    body:
+      - decl: [umg, map<string:string>, { call: [sys.env] }]
+      - decl: [auftrag, string, { call: [umgebung, umg, "DC_MESS_AUFTRAG", "berichte/welt_auftrag.tsv"] }]
+      - decl: [ergebnis, string, { call: [umgebung, umg, "DC_MESS_ERGEBNIS", "berichte/welt_ergebnis.tsv"] }]
+      - decl: [lehrer_pfad, string, { call: [umgebung, umg, "DC_MESS_LEHRER", "berichte/welt_lehrer.tsv"] }]
+      - decl: [n_txt, string, { call: [umgebung, umg, "DC_MESS_LEHRER_N", "400"] }]
+      - decl: [n_lehrer, i32, { call: [n_txt.parse_i32] }]
+
+      - decl: [erz, ptr<Erzeuger>, { new: Erzeuger }]
+      - decl: [bereit, i32, { call: [erz.init] }]
+      - if:
+          condition: { neq: [bereit, 1] }
+          then:
+            - call: [log.error, "welt: Erzeuger nicht bereit (Atlas, Wortschatz oder Gewichte fehlen)"]
+            - return: 1
+      - decl: [prio, list<string>, { call: [erz.fge.prio_lesen, "itemgen/data/items_augmented.txt"] }]
+      - call: [erz.prio_setzen, prio]
+      - call: [erz.korpora_lesen, "itemgen/data/items_augmented.txt", "discovergen/data/discoveries_augmented.txt", "data/skill_corpus.txt", "data/combat_skill_corpus.txt"]
+      - call: [erz.gueltig_init, "itemgen/data/items_augmented.txt", "assets/realms/realm_example.json"]
+
+      - if:
+          condition: { gt: [n_lehrer, 0] }
+          then:
+            - decl: [ldatei, file_handle, { call: [io.open, lehrer_pfad, "w"] }]
+            - if:
+                condition: { eq: [ldatei, null] }
+                then:
+                  - call: [log.error, "welt: '${lehrer_pfad}' nicht schreibbar"]
+                  - return: 1
+            - call: [io.write, ldatei, "aufgabe\tfolgen\tpositionen\ttreffer\tganz\tverlust\n"]
+            - decl: [d_rez, ptr<Trainingsdaten>, { new: Trainingsdaten }]
+            - call: [d_rez.lade, erz.fge, "itemgen/data/items_augmented.txt", 0]
+            - call: [lehrer, erz, d_rez, "<a:rezept>", n_lehrer, ldatei]
+            - decl: [d_ent, ptr<Trainingsdaten>, { new: Trainingsdaten }]
+            - call: [d_ent.lade, erz.fge, "discovergen/data/discoveries_augmented.txt", 1]
+            - call: [lehrer, erz, d_ent, "<a:entdeckung>", n_lehrer, ldatei]
+            - decl: [d_frt, ptr<Trainingsdaten>, { new: Trainingsdaten }]
+            - call: [d_frt.lade, erz.fge, "data/skill_corpus.txt", 2]
+            - call: [lehrer, erz, d_frt, "<a:fertigkeit>", n_lehrer, ldatei]
+            - decl: [d_kpf, ptr<Trainingsdaten>, { new: Trainingsdaten }]
+            - call: [d_kpf.lade, erz.fge, "data/combat_skill_corpus.txt", 3]
+            - call: [lehrer, erz, d_kpf, "<a:kampf>", n_lehrer, ldatei]
+            - call: [io.close, ldatei]
+
+      - decl: [n_auf, i32, { call: [erzeugen, erz, auftrag, ergebnis] }]
+      - if: { condition: { lt: [n_auf, 0] }, then: [{ return: 1 }] }
+      - decl: [unb, string, { call: [erz.unbekannt_text] }]
+      - if:
+          condition: { gt: [unb.len, 0] }
+          then: [{ call: [log.info, "welt: Beutelwoerter ohne Atlas-Eintrag:${unb}"] }]
+      - return: 0

@@ -111,14 +111,18 @@
             - call: [<.aufg_nr.set, "<a:fertigkeit>", 2]
             - call: [<.aufg_nr.set, "<a:kampf>", 3]
             # Hoechstlaenge je Abschnitt, AM KORPUS GEMESSEN (Spec §7a):
-            # Items Feld 3/5/6 -> out 2, mat 6, tool 2; Entdeckungen Feld
+            # Items Feld 3/5/6 -> out 2, mat 16, tool 2; Entdeckungen Feld
             # 4/5/6/7 -> tags 3, ertrag 4, tool 1, name 2.  Genommen wird je
             # Marke das Maximum ueber beide Korpora.  <bag> bleibt offen.
+            # <mat> zaehlt Stoff UND Menge, also zwei Token je Zutat.  Bis
+            # 14.12.2026 stand hier 6 (drei Zutaten) -- 125 der 259 Rezepte
+            # haben aber vier bis acht und konnten nie vollstaendig entstehen.
+            # 16 = acht Zutaten, das Maximum des Korpus.
             - call: [<.inhalt_max.set, "<skill>", 1]
             - call: [<.inhalt_max.set, "<art>", 1]
             - call: [<.inhalt_max.set, "<type>", 1]
             - call: [<.inhalt_max.set, "<out>", 2]
-            - call: [<.inhalt_max.set, "<mat>", 6]
+            - call: [<.inhalt_max.set, "<mat>", 16]
             - call: [<.inhalt_max.set, "<tool>", 2]
             - call: [<.inhalt_max.set, "<tags>", 3]
             - call: [<.inhalt_max.set, "<ertrag>", 4]
@@ -134,11 +138,17 @@
             # naehert, wuerfelt nur noch im erlaubten Vokabular.  Gewaehlt ist
             # je Aufgabe der Punkt mit hoher Vielfalt UND hoher Beuteltreue.
             - call: [<.t_je.push, 1.4]   # rezept     104 versch., 98 % gueltig, 89 % baubar
-            - call: [<.t_je.push, 1.2]   # entdeckung 114 versch., 95 % gueltig
+            # Entdeckung: bis 14.12.2026 T 1,2 / top_k 10 (114 versch., 95 %
+            # gueltig an EINEM Zonenbeutel).  Ueber viele Beutel schnitt
+            # top_k 10 das lange Ende der Funde ab: von 259 Rezepten blieben
+            # 58 bedienbar, der Korpus selbst kommt auf 220.  Mit T 1,0 und
+            # top_k 100 waren es 183 (Analyse 13.12.2026).  Neu gemessen mit
+            # den echten Gewichten: prophecy_welt_messung, Schritt 6-messen.
+            - call: [<.t_je.push, 1.0]   # entdeckung
             - call: [<.t_je.push, 1.4]   # fertigkeit  32 versch., 100 % gueltig
             - call: [<.t_je.push, 1.6]   # kampf       11 versch., 100 % gueltig
             - call: [<.k_je.push, 20]
-            - call: [<.k_je.push, 10]
+            - call: [<.k_je.push, 100]
             - call: [<.k_je.push, 40]
             - call: [<.k_je.push, 40]
             - return: 1
@@ -261,6 +271,15 @@
                 then:
                   - set: [<.temperatur, { at: [<.t_je, nmr] }]
                   - set: [<.top_k, { at: [<.k_je, nmr] }]
+
+      # Hoechstlaenge eines Abschnitts setzen (Messung: altes gegen neues
+      # Budget vergleichen, ohne den Erzeuger umzubauen).
+      - def:
+          name: abschnitt_max
+          access: public
+          args: [[marke, string], [anz, i32]]
+          body:
+            - call: [<.inhalt_max.set, marke, anz]
 
       # Eine Aufgabe anders ziehen lassen, als gemessen wurde.
       - def:

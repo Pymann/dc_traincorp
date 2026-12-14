@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       schritte:
-        description: "Welche Teile der Kette, mit Leerzeichen getrennt: nur-pruefen, 1-atlas, 2-embedding, 3-koepfe, 4-transformer, 5-chance oder alles (z.B. \"3-koepfe 5-chance\")"
+        description: "Welche Teile der Kette, mit Leerzeichen getrennt: nur-pruefen, 1-atlas, 2-embedding, 3-koepfe, 4-transformer, 5-chance, 6-messen oder alles (z.B. \"3-koepfe 5-chance\"; 6-messen laeuft nicht mit alles)"
         default: nur-pruefen
       epochen:
         description: "DC_EPOCHEN fuer Embedding, Koepfe, Transformer (leer = Vorgabe jeder App; 2-3 fuer eine Rauchprobe)"
@@ -404,6 +404,23 @@ jobs:
           exodus build -c exodus-prophecy-chance-kopf.json 2>&1 | tee berichte/build_chance.log
           ./prophecy_train_chance_kopf 2>&1 | tee berichte/5_chance.log
 
+      # Welt-Messung an den Gewichten, die jetzt in aiondb liegen (aus diesem
+      # Lauf, `vorstand` oder `vorlauf`): Kollaps, Erreichbarkeit der
+      # Rezeptkette, Treue zu den Trainingsdaten, jeweils fuer die alte und
+      # die neue Ziehung (tools/welt_messung.py).  Laeuft nicht mit `alles`,
+      # nur ausdruecklich -- etwa `6-messen` mit `vorstand` = `latest`.  Die
+      # Kernzahlen stehen als Notiz am Lauf, die Tabelle in der Zusammenfassung
+      # und in berichte/welt_messung.md.
+      - name: 6 Welt messen
+        if: contains(format(' {0} ', inputs.schritte), ' 6-messen ')
+        run: |
+          set -eu
+          exodus build -c exodus-prophecy-welt-messung.json 2>&1 | tee berichte/build_welt_messung.log
+          python3 tools/welt_messung.py auftrag berichte/welt_auftrag.tsv
+          ./prophecy_welt_messung 2>&1 | tee berichte/6_welt_messung.log
+          python3 tools/welt_messung.py auswerten berichte/ --github
+          cat berichte/welt_messung.md >> "$GITHUB_STEP_SUMMARY"
+
       # ── Abnahme ──────────────────────────────────────────────────────────
       # Das Korpus-Gate zaehlt, wieviele Korpuswoerter keinen Atlas-Schluessel
       # haben.  Vor Schritt 1 sind es 9 (Prozessmarken wie `rune_craft`);
@@ -421,7 +438,7 @@ jobs:
       # Ein Lauf, der nur geprueft hat, hat keine Gewichte erzeugt -- der
       # laedt auch nichts hoch.
       - name: Modelle nach kontor
-        if: ${{ inputs.kontor && inputs.schritte != 'nur-pruefen' }}
+        if: ${{ inputs.kontor && inputs.schritte != 'nur-pruefen' && inputs.schritte != '6-messen' }}
         env:
           KONTOR_URL: ${{ secrets.KONTOR_URL }}
           KONTOR_TOKEN: ${{ secrets.KONTOR_TOKEN }}

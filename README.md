@@ -39,6 +39,7 @@ Die Reihenfolge ist nicht beliebig — jede Stufe sitzt auf der vorigen.
 | 3 | `exodus-prophecy-item-head.json` u. a. | `prophecy_train_*_head` | die fünf Köpfe |
 | 4 | `exodus-prophecy-train-voll.json` (Vorgabe) oder `exodus-prophecy-train-transformer.json` | `prophecy_train_voll` / `prophecy_train_transformer` | `prophecy_transformer_weights` |
 | 5 | `exodus-prophecy-chance-kopf.json` | `prophecy_train_chance_kopf` | `prophecy_chance_head` |
+| 6 | `exodus-prophecy-welt-messung.json` (nur `6-messen`) | `prophecy_welt_messung` | `berichte/welt_messung.md` |
 
 Dazu zwei Prüfungen, die keine Gewichte brauchen:
 
@@ -111,6 +112,58 @@ Paket `generic/datacreatures/prophecy/40-4a1ad5a5c4c2/`, 59 MB, auch `latest`.
 
 Beispiel, nur den Transformer neu: `schritte` = `4-transformer`,
 `vorstand` = `latest`, `transformer` = `voll`, `transformer_frisch` an.
+
+### Ziehung im Erzeuger (seit 14.12.2026)
+
+`prophecy/sources/erzeuger.aiml` (gleiche Datei in datacreatures) erzeugt
+mit zwei geänderten Vorgaben:
+
+* **Budget für `<mat>` 16 statt 6 Token.** Jede Zutat ist Stoff plus Menge,
+  also zwei Token. Mit 6 passten höchstens drei Zutaten; 125 der 259 Rezepte
+  haben vier bis acht und konnten nie vollständig entstehen. 16 = acht
+  Zutaten, das Maximum des Korpus. Das Training ist davon nicht berührt: die
+  Trainingsfolgen enthielten schon immer alle Zutaten.
+* **Entdeckungen: Temperatur 1,0 und top_k 100 statt 1,2 und 10.** top_k 10
+  schnitt das lange Ende der Funde ab, die Rezeptkette riss (Analyse vom
+  13.12.2026: 58 von 259 Rezepten bedienbar, der Korpus selbst 220).
+
+Eine Einstellung lässt sich zur Laufzeit mit `ziehung_je` (Temperatur,
+top_k je Aufgabe) und `abschnitt_max` (Budget je Abschnitt) überschreiben.
+
+### Welt-Messung (Schritt `6-messen`)
+
+`prophecy_welt_messung` (`exodus-prophecy-welt-messung.json`,
+`prophecy/sources/welt_messung_app.aiml`) misst an den Gewichten, die in
+`aiondb` liegen, und `tools/welt_messung.py` wertet aus:
+
+* **Kollaps**: Anteil des häufigsten Ergebnisses, Zahl verschiedener
+  Ergebnisse und normierte Entropie je Aufgabe, dazu je vier feste Beutel mit
+  50 Saaten.
+* **Erreichbarkeit**: welche Rezeptzutaten als Ertrag einer Entdeckung
+  vorkommen (1.500 Korpusbeutel) und wie viele Rezepte damit vollständig
+  bedienbar sind, im Vergleich zum Korpus selbst; wie viele erzeugte Rezepte
+  vier oder mehr Zutaten haben.
+* **Treue zu den Trainingsdaten**: Ziel des Beutels getroffen, und
+  Lehrerzwang auf echten Trainingsfolgen (Token und ganze Folgen richtig,
+  Verlust), gezählt nur hinter dem Beutel.
+
+Gemessen wird die alte Ziehung (`alt`: T 1,2 / top_k 10, `<mat>` 6), die
+neue (`neu`) und für Entdeckungen zusätzlich T 1,0 / top_k 40 (`e_k40`).
+Etwa 7.200 Erzeugungen. Die Kernzahlen stehen als Notizen am Lauf, die
+Tabellen in der Zusammenfassung und in `berichte/welt_messung.md`.
+
+Beispiel, die Gewichte in kontor messen, ohne etwas hochzuladen:
+`schritte` = `6-messen`, `vorstand` = `latest`, `kontor` aus. `6-messen`
+läuft nicht mit `alles` und lädt nie etwas nach kontor.
+
+Lokal (Atlas, Wortschatz und Gewichte in `AIONDB_PATH`):
+
+```bash
+aiml build -c exodus-prophecy-welt-messung.json
+python3 tools/welt_messung.py auftrag berichte/welt_auftrag.tsv   # --klein: rund 250 Aufträge
+./prophecy_welt_messung
+python3 tools/welt_messung.py auswerten berichte/
+```
 
 ### Einzelne Köpfe neu trainieren
 

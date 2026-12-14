@@ -13,6 +13,7 @@ prophecy_build
 prophecy_pretrain
 prophecy_train_*
 prophecy_gate_korpus
+prophecy_welt_messung
 rezept_probe
 
 # Niemals ein Zugangstoken im Repo -- es ist oeffentlich.
