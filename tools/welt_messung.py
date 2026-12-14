@@ -20,7 +20,7 @@ Gemessen wird an den Gewichten, die prophecy_welt_messung laedt
 
 Einstellungen (Temperatur, top_k, Budget fuer <mat>):
   alt  -- Stand bis 14.12.2026: Entdeckung T 1,2 / top_k 10, <mat> 6
-  neu  -- Entdeckung T 1,0 / top_k 100, Fertigkeit und Kampf T 0,7 / top_k 5,
+  neu  -- Entdeckung T 1,3 / top_k 100, Fertigkeit und Kampf T 0,7 / top_k 5,
           <mat> 16 (Vorgabe in erzeuger.aiml)
   e_k40 -- nur Entdeckung, T 1,0 / top_k 40
   z_t10 -- nur Fertigkeit und Kampf, T 1,0 / top_k 10
@@ -41,7 +41,7 @@ REZ, ENT, FRT, KPF = "<a:rezept>", "<a:entdeckung>", "<a:fertigkeit>", "<a:kampf
 # (Temperatur, top_k) je Aufgabe und Budget fuer <mat>
 EINSTELLUNGEN = {
     "alt":   {REZ: (1.4, 20), ENT: (1.2, 10), FRT: (1.4, 40), KPF: (1.6, 40), "mat": 6},
-    "neu":   {REZ: (1.4, 20), ENT: (1.0, 100), FRT: (0.7, 5), KPF: (0.7, 5), "mat": 16},
+    "neu":   {REZ: (1.4, 20), ENT: (1.3, 100), FRT: (0.7, 5), KPF: (0.7, 5), "mat": 16},
     "e_k40": {ENT: (1.0, 40), "mat": 16},
     "e_t13": {ENT: (1.3, 100), "mat": 16},
     "e_t16": {ENT: (1.6, 200), "mat": 16},

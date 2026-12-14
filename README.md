@@ -144,6 +144,21 @@ hob das die Treffer auf das Ziel des Beutels von 68 auf 86 % (Fertigkeit)
 und von 15 auf 26 % (Kampf); es kamen weiter 249 von 253 und 136 von 166
 Klassen vor.
 
+**Nachtraining (Lauf #44, voll, frisch, 12 Epochen, Paket
+`44-dedfdef1cc8a` = `latest`)**, gemessen in Lauf #44/#45:
+
+| | Gewichte #40, alte Ziehung | Gewichte #40, neue Ziehung | Gewichte #44, neue Ziehung |
+|---|---|---|---|
+| Kampffertigkeit = Ziel des Beutels | 15,1 % | 26 % | **63,6 %** |
+| Fertigkeit = Ziel des Beutels | 68,2 % | 86 % | **91,9 %** |
+| Rezeptausgabe = Ziel des Beutels | 51,0 % | 50,8 % | 62,7 % |
+| Lehrerzwang Kampf (Token / ganze Folge) | 76,7 % / – | – | 90,2 % / 70,8 % |
+| Lehrerzwang Rezept / Fertigkeit (Token) | 97,8 % / 92,8 % | – | 99,0 % / 98,3 % |
+
+Kein Kollaps: 152 von 166 Kampfklassen kommen vor, die häufigste mit 1,5 %.
+Einziger Rückschritt: Entdeckungen mit T 1,0 bedienten nur noch 156 Rezepte,
+daher die Entdeckungsziehung T 1,3 (siehe unten).
+
 **Ein Transformer mit Zusatzwörtern passt nur zu Code mit Zusatzwörtern**:
 datacreatures muss `folge.aiml` und `erzeuger.aiml` im selben Zug
 nachziehen, in dem ein solches Paket `latest` wird.
@@ -161,6 +176,10 @@ mit zwei geänderten Vorgaben:
 * **Entdeckungen: Temperatur 1,0 und top_k 100 statt 1,2 und 10.** top_k 10
   schnitt das lange Ende der Funde ab, die Rezeptkette riss (Analyse vom
   13.12.2026: 58 von 259 Rezepten bedienbar, der Korpus selbst 220).
+  Mit dem Modell aus Lauf #44, das dem Beutel enger folgt, kam T 1,0 nur
+  noch auf 156 bedienbare Rezepte; seitdem gilt **T 1,3 / top_k 100**
+  (Lauf #45: 207 Rezepte, Korpus 201, Fundart 78 % richtig; T 1,6 / top_k
+  200 gab 228 bei 76 %).
 
 Eine Einstellung lässt sich zur Laufzeit mit `ziehung_je` (Temperatur,
 top_k je Aufgabe) und `abschnitt_max` (Budget je Abschnitt) überschreiben.
@@ -184,7 +203,8 @@ top_k je Aufgabe) und `abschnitt_max` (Budget je Abschnitt) überschreiben.
 
 Gemessen wird die alte Ziehung (`alt`: Entdeckung T 1,2 / top_k 10,
 Fertigkeit T 1,4 und Kampf T 1,6 / top_k 40, `<mat>` 6), die neue (`neu`),
-für Entdeckungen zusätzlich T 1,0 / top_k 40 (`e_k40`) und für Fertigkeit
+für Entdeckungen zusätzlich T 1,0 / top_k 40 (`e_k40`), T 1,3 / top_k 100
+(`e_t13`) und T 1,6 / top_k 200 (`e_t16`) und für Fertigkeit
 und Kampf T 1,0 / top_k 10 (`z_t10`).
 Etwa 7.200 Erzeugungen. Die Kernzahlen stehen als Notizen am Lauf, die
 Tabellen in der Zusammenfassung und in `berichte/welt_messung.md`.

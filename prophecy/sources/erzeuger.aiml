@@ -146,7 +146,10 @@
             # 58 bedienbar, der Korpus selbst kommt auf 220.  Mit T 1,0 und
             # top_k 100 waren es 183 (Analyse 13.12.2026).  Neu gemessen mit
             # den echten Gewichten: prophecy_welt_messung, Schritt 6-messen.
-            - call: [<.t_je.push, 1.0]   # entdeckung
+            # Mit dem Modell aus Lauf #44, das dem Beutel enger folgt, kam
+            # T 1,0 nur noch auf 156 Rezepte; T 1,3 / top_k 100 auf 207 (Korpus
+            # 201) bei 78 % richtiger Fundart (Lauf #45).
+            - call: [<.t_je.push, 1.3]   # entdeckung
             # Fertigkeit und Kampf: bis 14.12.2026 T 1,4 / 1,6 bei top_k 40,
             # gewaehlt an EINEM Beutel.  Ueber 506 bzw. 332 Korpusbeutel
             # (welt_messung, Lauf #43) traf das nur 68 % bzw. 15 % das Ziel
