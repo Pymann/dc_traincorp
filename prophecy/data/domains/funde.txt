@@ -51,3 +51,8 @@ items:craft_materials:mineral
 items:craft_materials:quantum
 items:craft_materials:fungus
 items:craft_materials:food
+# 14.12.2026: angehaengt, damit Beutelwoerter nicht mehr still wegfallen
+# (Werkzeug-/Behaelter-Marken, Gegnerart, Waffen).  Nur ANhaengen: ein Wort,
+# das schon aufgeloest wurde, behaelt so seinen Schluessel.
+items:tool_tags
+items:utility_tags

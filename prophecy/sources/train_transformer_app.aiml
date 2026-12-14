@@ -30,6 +30,8 @@
           then:
             - call: [log.error, "transformer: Wortschatz nicht ladbar"]
             - return: 1
+      # Gleicher Wortschatz wie der Erzeuger: mit Zusatzwoertern (folge.aiml).
+      - call: [fge.zusatz_an]
       - decl: [n_wort, i32, { call: [fge.gesamt_tokens] }]
 
       # ── Korpus einmal kodieren ──────────────────────────────────────────

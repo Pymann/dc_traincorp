@@ -20,8 +20,10 @@ Gemessen wird an den Gewichten, die prophecy_welt_messung laedt
 
 Einstellungen (Temperatur, top_k, Budget fuer <mat>):
   alt  -- Stand bis 14.12.2026: Entdeckung T 1,2 / top_k 10, <mat> 6
-  neu  -- Entdeckung T 1,0 / top_k 100, <mat> 16 (Vorgabe in erzeuger.aiml)
+  neu  -- Entdeckung T 1,0 / top_k 100, Fertigkeit und Kampf T 0,7 / top_k 5,
+          <mat> 16 (Vorgabe in erzeuger.aiml)
   e_k40 -- nur Entdeckung, T 1,0 / top_k 40
+  z_t10 -- nur Fertigkeit und Kampf, T 1,0 / top_k 10
 """
 import collections
 import math
@@ -39,12 +41,11 @@ REZ, ENT, FRT, KPF = "<a:rezept>", "<a:entdeckung>", "<a:fertigkeit>", "<a:kampf
 # (Temperatur, top_k) je Aufgabe und Budget fuer <mat>
 EINSTELLUNGEN = {
     "alt":   {REZ: (1.4, 20), ENT: (1.2, 10), FRT: (1.4, 40), KPF: (1.6, 40), "mat": 6},
-    "neu":   {REZ: (1.4, 20), ENT: (1.0, 100), FRT: (1.4, 40), KPF: (1.6, 40), "mat": 16},
+    "neu":   {REZ: (1.4, 20), ENT: (1.0, 100), FRT: (0.7, 5), KPF: (0.7, 5), "mat": 16},
     "e_k40": {ENT: (1.0, 40), "mat": 16},
     # Fertigkeit und Kampf mit kuehlerer Ziehung: wieviel Beuteltreue
     # kostet die Temperatur?
     "z_t10": {FRT: (1.0, 10), KPF: (1.0, 10), "mat": 16},
-    "z_t07": {FRT: (0.7, 5), KPF: (0.7, 5), "mat": 16},
 }
 
 
@@ -114,7 +115,7 @@ def auftrag(pfad, klein=False):
     for einst in ("alt", "neu", "e_k40"):
         for i, t in enumerate(ent_wahl):
             zeile(einst, ENT, t[1], 2000 + i, t[2])
-    for einst in ("alt", "z_t10", "z_t07"):
+    for einst in ("alt", "z_t10", "neu"):
         for i, t in enumerate(jede_n(frt, n_frt)):
             zeile(einst, FRT, t[1], 3000 + i, t[3])
         for i, t in enumerate(jede_n(kpf, n_kpf)):
@@ -262,15 +263,15 @@ def auswerten(verz, github=False):
     zeilen_md.append(kollaps_zeile("Ertrag-Stoff (alt)", [w for e in wahl("alt", ENT) if e["gueltig"] == "1" for w in e["ertrag"].split()[0::2]]))
     zeilen_md.append(kollaps_zeile("Ertrag-Stoff (neu)", [w for e in wahl("neu", ENT) if e["gueltig"] == "1" for w in e["ertrag"].split()[0::2]]))
     zeilen_md.append(kollaps_zeile("Ertrag-Stoff (Korpus)", [m for e in wahl("neu", ENT) for m in mengenliste(ent_ziel.get(e["beutel"], ["", "", "", "", ""])[4])]))
-    zeilen_md.append(kollaps_zeile("Fertigkeit", [e["skill"] for e in wahl("alt", FRT) if e["gueltig"] == "1"]))
-    zeilen_md.append(kollaps_zeile("Kampffertigkeit", [e["skill"] for e in wahl("alt", KPF) if e["gueltig"] == "1"]))
+    zeilen_md.append(kollaps_zeile("Fertigkeit (neu)", [e["skill"] for e in wahl("neu", FRT) if e["gueltig"] == "1"]))
+    zeilen_md.append(kollaps_zeile("Kampffertigkeit (neu)", [e["skill"] for e in wahl("neu", KPF) if e["gueltig"] == "1"]))
     zeilen_md.append("")
     zeilen_md.append("## Fertigkeit und Kampf je Ziehung\n")
     zeilen_md.append("| Aufgabe | Einstellung | Ziehungen | gültig | Ziel des Beutels | Klassen gesehen | häufigstes |")
     zeilen_md.append("|---|---|---|---|---|---|---|")
     for name, aufgabe, feld, korpus, ziel_idx in (("Fertigkeit", FRT, "skill", frt, 3), ("Kampffertigkeit", KPF, "skill", kpf, 2)):
         klassen = {t[ziel_idx] for t in korpus}
-        for einst in ("alt", "z_t10", "z_t07"):
+        for einst in ("alt", "z_t10", "neu"):
             w = wahl(einst, aufgabe)
             if not w:
                 continue

@@ -97,6 +97,8 @@
           body:
             - decl: [ok_f, i32, { call: [<.fge.init] }]
             - if: { condition: { neq: [ok_f, 1] }, then: [{ return: 0 }] }
+            # Der Transformer kennt die Zusatzwoerter hinter dem Atlas (folge.aiml).
+            - call: [<.fge.zusatz_an]
             - set: [<.n_wort, { call: [<.fge.gesamt_tokens] }]
             - call: [<.mdl.init, <.n_wort]
             - decl: [mdx, i32, 0]
@@ -145,12 +147,18 @@
             # top_k 100 waren es 183 (Analyse 13.12.2026).  Neu gemessen mit
             # den echten Gewichten: prophecy_welt_messung, Schritt 6-messen.
             - call: [<.t_je.push, 1.0]   # entdeckung
-            - call: [<.t_je.push, 1.4]   # fertigkeit  32 versch., 100 % gueltig
-            - call: [<.t_je.push, 1.6]   # kampf       11 versch., 100 % gueltig
+            # Fertigkeit und Kampf: bis 14.12.2026 T 1,4 / 1,6 bei top_k 40,
+            # gewaehlt an EINEM Beutel.  Ueber 506 bzw. 332 Korpusbeutel
+            # (welt_messung, Lauf #43) traf das nur 68 % bzw. 15 % das Ziel
+            # des Beutels; mit T 0,7 / top_k 5 waren es 86 % bzw. 26 %, und
+            # noch immer kamen 249 von 253 bzw. 136 von 166 Klassen vor --
+            # kein Kollaps.
+            - call: [<.t_je.push, 0.7]   # fertigkeit
+            - call: [<.t_je.push, 0.7]   # kampf
             - call: [<.k_je.push, 20]
             - call: [<.k_je.push, 100]
-            - call: [<.k_je.push, 40]
-            - call: [<.k_je.push, 40]
+            - call: [<.k_je.push, 5]
+            - call: [<.k_je.push, 5]
             - return: 1
 
       - def:

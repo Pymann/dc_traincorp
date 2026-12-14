@@ -71,3 +71,7 @@ realm:realm_tags
 diseases:magical_tags
 items:bracer_tags
 skills:combat_skill_tags
+# 14.12.2026: angehaengt, damit Beutelwoerter nicht mehr still wegfallen
+# (Werkzeug-/Behaelter-Marken, Gegnerart, Waffen).  Nur ANhaengen: ein Wort,
+# das schon aufgeloest wurde, behaelt so seinen Schluessel.
+skills:active_skill_tags

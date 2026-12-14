@@ -37,3 +37,9 @@ items:utility
 items:weapon
 items:combat_archetypes
 enemies:combat
+# 14.12.2026: angehaengt, damit Beutelwoerter nicht mehr still wegfallen
+# (Werkzeug-/Behaelter-Marken, Gegnerart, Waffen).  Nur ANhaengen: ein Wort,
+# das schon aufgeloest wurde, behaelt so seinen Schluessel.
+enemies
+synthetic:hit_resolution_tokens
+items:craft_recipe_tags

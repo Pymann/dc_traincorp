@@ -5,7 +5,7 @@
 # UND den Gegner: seine Art und seine Marken (User-Wunsch 12.11.2026).
 # Vorher stand hier keine einzige Gegnermarke -- der Server legte sie
 # zur Laufzeit in den Beutel, und der Kopf konnte sie nicht kennen.
-# @domain_priority: cross:element, actions:base_actions, skills:combat_skill_tags, skills:active_skills, skills:adjective, skills:base_skills, skills:combat_skills, skills:mechanic_skills, skills:passive_skills, skills:starter_skills, items:amulet, items:armor, items:boots, items:bracer, items:cape, items:craft_material, items:craft_recipe, items:device, items:gloves, items:helmet, items:key, items:remedy, items:ring, items:rune, items:skill_recipe, items:socketable, items:starter_items, items:tool, items:trouser, items:utility, items:weapon, items:combat_archetypes, enemies:combat
+# @domain_priority: cross:element, actions:base_actions, skills:combat_skill_tags, skills:active_skills, skills:adjective, skills:base_skills, skills:combat_skills, skills:mechanic_skills, skills:passive_skills, skills:starter_skills, items:amulet, items:armor, items:boots, items:bracer, items:cape, items:craft_material, items:craft_recipe, items:device, items:gloves, items:helmet, items:key, items:remedy, items:ring, items:rune, items:skill_recipe, items:socketable, items:starter_items, items:tool, items:trouser, items:utility, items:weapon, items:combat_archetypes, enemies:combat, enemies, synthetic:hit_resolution_tokens, items:craft_recipe_tags
 
 combat | guard_break breathe weapon_mastery | cleave
 combat | weapon_mastery breathe hazard axe hook_strike | cleave

@@ -25,6 +25,10 @@
           then:
             - call: [log.error, "voll: Wortschatz nicht ladbar"]
             - return: 1
+      # Zusatzwoerter hinter dem Atlas (folge.aiml): ohne sie fehlten dem
+      # Kampfbeutel Gegnerart und Gegenstandsklasse.
+      - call: [fge.zusatz_an]
+      - decl: [umg_vor, map<string:string>, { call: [sys.env] }]
       - decl: [n_wort, i32, { call: [fge.gesamt_tokens] }]
 
       - decl: [dat, ptr<Trainingsdaten>, { new: Trainingsdaten }]
@@ -32,7 +36,9 @@
       - call: [dat.lade, fge, "itemgen/data/items_augmented.txt", 0]
       - call: [dat.lade, fge, "discovergen/data/discoveries_augmented.txt", 1]
       - call: [dat.lade, fge, "data/skill_corpus.txt", 2]
+      - decl: [kampf_ab, i32, { call: [dat.zahl] }]
       - call: [dat.lade, fge, "data/combat_skill_corpus.txt", 3]
+      - decl: [kampf_bis, i32, { call: [dat.zahl] }]
       - decl: [n_folgen, i32, { call: [dat.zahl] }]
       - decl: [n_tok, i32, { call: [dat.tokens] }]
       - if:
@@ -45,13 +51,60 @@
       - decl: [mdl, ptr<RezeptModell>, { new: RezeptModell }]
       - call: [mdl.init, n_wort]
       - decl: [wrf, ptr<Zufall>, { new: Zufall }]
+
+      # Zwei Stellschrauben fuer die Kampf-Treue (14.12.2026: nur 15 % der
+      # erzeugten Kampffertigkeiten passten zum Beutel).
+      # DC_KAMPF_MAL (Vorgabe 2): jede Kampffolge so oft je Epoche.  Der
+      # Kampfkorpus ist mit 9.960 Folgen der kleinste, und seine Ausgabe ist
+      # EIN Wort -- die anderen drei Aufgaben ueberstimmten ihn.
+      # DC_NUR_AUSGABE (Vorgabe 1): Verlust nur hinter dem Beutel.  Der Beutel
+      # ist Eingabe in zufaelliger Reihenfolge; ihn vorherzusagen ist Rauschen
+      # und kostete rund ein Drittel aller Zielstellen.
+      - decl: [kampf_mal, i32, 2]
+      - if:
+          condition: { eq: [{ call: [umg_vor.has, "DC_KAMPF_MAL"] }, 1] }
+          then:
+            - decl: [km_txt, string, { call: [umg_vor.get, "DC_KAMPF_MAL"] }]
+            - decl: [km_zahl, i32, { call: [km_txt.parse_i32] }]
+            - if: { condition: { gt: [km_zahl, 0] }, then: [{ set: [kampf_mal, km_zahl] }] }
+      - decl: [nur_ausgabe, i32, 1]
+      - if:
+          condition: { eq: [{ call: [umg_vor.has, "DC_NUR_AUSGABE"] }, 1] }
+          then:
+            - decl: [na_txt, string, { call: [umg_vor.get, "DC_NUR_AUSGABE"] }]
+            - if: { condition: { eq: [na_txt, "0"] }, then: [{ set: [nur_ausgabe, 0] }] }
+      # Abschnittsmarken (alles, was mit "<" beginnt, ausser <bag>): die erste
+      # hinter dem Beutel ist der Anfang der Ausgabe.
+      - decl: [grenze, list<i32>]
+      - decl: [bag_marke, i32, { call: [fge.marke, "<bag>"] }]
+      - decl: [gdx, i32, 0]
+      - while:
+          condition: { lt: [gdx, fge.n_marken] }
+          body:
+            - decl: [gwt, string, { call: [fge.wort, gdx] }]
+            - decl: [ist_g, i32, 0]
+            - if: { condition: { "&&": [{ eq: [{ call: [gwt.starts_with, "<"] }, 1] }, { neq: [gdx, bag_marke] }] }, then: [{ set: [ist_g, 1] }] }
+            - call: [grenze.push, ist_g]
+            - set: [gdx, { "+": [gdx, 1] }]
+
       - decl: [reihe, list<i32>]
       - decl: [rdx, i32, 0]
       - while:
           condition: { lt: [rdx, n_folgen] }
           body:
             - call: [reihe.push, rdx]
+            - if:
+                condition: { "&&": [{ ge: [rdx, kampf_ab] }, { lt: [rdx, kampf_bis] }] }
+                then:
+                  - decl: [wdh, i32, 1]
+                  - while:
+                      condition: { lt: [wdh, kampf_mal] }
+                      body:
+                        - call: [reihe.push, rdx]
+                        - set: [wdh, { "+": [wdh, 1] }]
             - set: [rdx, { "+": [rdx, 1] }]
+      - decl: [n_reihe, i32, reihe.len]
+      - call: [log.info, "voll: Kampf ${kampf_mal}x (${kampf_ab}..${kampf_bis}), Verlust nur hinter dem Beutel: ${nur_ausgabe}, ${n_reihe} Folgen je Epoche"]
 
       # 12 Epochen und 3e-4 sind die Vorgabe (der Stand, den der Server als
       # "voll-12ep" fuehrt).  `DC_EPOCHEN` und `DC_LR` setzen sie um -- wie
@@ -85,7 +138,7 @@
                   - set: [lr_epoche, { "*": [lr_epoche, 0.8] }]
                   - set: [edx, { "+": [edx, 1] }]
             - call: [wrf.setze, { cast: [{ "+": [epoche, 1] }, i64] }]
-            - decl: [mdx, i32, { "-": [n_folgen, 1] }]
+            - decl: [mdx, i32, { "-": [n_reihe, 1] }]
             - while:
                 condition: { gt: [mdx, 0] }
                 body:
@@ -99,7 +152,7 @@
             - decl: [gezaehlt, i32, 0]
             - decl: [sdx, i32, 0]
             - while:
-                condition: { lt: [sdx, n_folgen] }
+                condition: { lt: [sdx, n_reihe] }
                 body:
                   - decl: [wahl, i32, { at: [reihe, sdx] }]
                   - decl: [beg, i32, { call: [dat.start_von, wahl] }]
@@ -109,9 +162,24 @@
                   - if:
                       condition: { eq: [epoche, 0] }
                       then:
-                        - decl: [anteil, f32, { "/": [{ cast: [{ "+": [sdx, 1] }, f32] }, { cast: [n_folgen, f32] }] }]
+                        - decl: [anteil, f32, { "/": [{ cast: [{ "+": [sdx, 1] }, f32] }, { cast: [n_reihe, f32] }] }]
                         - set: [lrn, { "*": [lr_epoche, anteil] }]
                   - call: [tensor.begin_graph]
+                  # Anfang der Ausgabe: erste Abschnittsmarke hinter dem Beutel.
+                  - decl: [aus_ab, i32, 0]
+                  - if:
+                      condition: { eq: [nur_ausgabe, 1] }
+                      then:
+                        - decl: [qdx, i32, 2]
+                        - while:
+                            condition: { "&&": [{ lt: [qdx, lng] }, { eq: [aus_ab, 0] }] }
+                            body:
+                              - decl: [tok_q, i32, { call: [dat.token_bei, { "+": [beg, qdx] }] }]
+                              - if:
+                                  condition: { lt: [tok_q, fge.n_marken] }
+                                  then:
+                                    - if: { condition: { eq: [{ at: [grenze, tok_q] }, 1] }, then: [{ set: [aus_ab, qdx] }] }
+                              - set: [qdx, { "+": [qdx, 1] }]
                   - decl: [ein_t, tensor, { call: [tensor.zeros, npos] }]
                   - decl: [soll_t, tensor, { call: [tensor.zeros, npos] }]
                   - decl: [pdx, i32, 0]
@@ -121,7 +189,12 @@
                         - decl: [tin, i32, { call: [dat.token_bei, { "+": [beg, pdx] }] }]
                         - decl: [tso, i32, { call: [dat.token_bei, { "+": [{ "+": [beg, pdx] }, 1] }] }]
                         - idx: [ein_t, pdx, { cast: [tin, f32] }]
-                        - idx: [soll_t, pdx, { cast: [tso, f32] }]
+                        # Ziele vor der Ausgabe ausblenden: cross_entropy
+                        # ueberspringt Ziele < 0.
+                        - if:
+                            condition: { lt: [{ "+": [pdx, 1] }, aus_ab] }
+                            then: [{ idx: [soll_t, pdx, -1.0] }]
+                            else: [{ idx: [soll_t, pdx, { cast: [tso, f32] }] }]
                         - set: [pdx, { "+": [pdx, 1] }]
                   - decl: [logits, tensor, { call: [mdl.vorwaerts, ein_t, npos] }]
                   - decl: [verlust, tensor, { call: [tensor.cross_entropy, logits, soll_t, npos] }]
@@ -134,7 +207,7 @@
                       then:
                         - decl: [zw_f, f32, { cast: [gezaehlt, f32] }]
                         - decl: [zwi, f32, { "/": [summe, zw_f] }]
-                        - call: [log.info, "  epoche ${epoche} bei ${sdx}/${n_folgen}, Verlust ${zwi}"]
+                        - call: [log.info, "  epoche ${epoche} bei ${sdx}/${n_reihe}, Verlust ${zwi}"]
                   - set: [sdx, { "+": [sdx, 1] }]
             - decl: [t_ende, i64, { call: [time.now] }]
             - decl: [dauer_ms, i64, { "-": [t_ende, t_start] }]

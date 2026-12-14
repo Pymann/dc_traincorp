@@ -113,6 +113,41 @@ Paket `generic/datacreatures/prophecy/40-4a1ad5a5c4c2/`, 59 MB, auch `latest`.
 Beispiel, nur den Transformer neu: `schritte` = `4-transformer`,
 `vorstand` = `latest`, `transformer` = `voll`, `transformer_frisch` an.
 
+### Kampf-Treue (14.12.2026)
+
+Gemessen mit den Gewichten aus Lauf #40 passte die erzeugte Kampffertigkeit
+nur in 15 % zum Beutel (Fertigkeiten 68 %). Drei Ursachen, drei Korrekturen:
+
+* **Beutelwörter fielen still weg.** 9.479 von 50.709 Wörtern im
+  Kampfbeutel (18,7 %) hatten kein Token: die Gegnerart (`hazard`, `boss`,
+  `beast`, `wraith`) und Gegenstandsklassen (`orb`, `greataxe`, `shield` …).
+  Ebenso alle 21 Werkzeug- und Behältermarken im Entdeckungsbeutel (15 %)
+  und drei Wörter im Fertigkeitsbeutel. Wo der Atlas das Wort kennt, fehlte
+  nur die Domäne im Korpuskopf: `prophecy/data/domains/{kampf,funde,fertigkeiten}.txt`
+  und die Kopfzeilen der drei Korpora sind ergänzt (nur angehängt, damit
+  kein Wort seinen Schlüssel wechselt). 16 Wörter kennt der Atlas gar nicht;
+  sie stehen als **Zusatzwörter** hinter den Atlas-Tokens
+  (`Folge.zusatz_an`, `prophecy/sources/folge.aiml`). Der Atlas und damit
+  Einbettung und Köpfe bleiben unverändert; nur der Transformer hat 16
+  Tokens mehr (5.666). Der Chance-Kopf ruft `zusatz_an` nicht und rechnet
+  wie bisher.
+* **Der Verlust lief über den Beutel.** `train_voll_app` zählt jetzt nur die
+  Ziele ab der ersten Abschnittsmarke hinter dem Beutel
+  (`DC_NUR_AUSGABE`, Vorgabe 1; `0` = wie bisher). Der gemeldete Verlust ist
+  damit nicht mehr mit älteren Läufen vergleichbar.
+* **Kampf war unterrepräsentiert.** Jede Kampffolge läuft zweimal je Epoche
+  (`DC_KAMPF_MAL`, Vorgabe 2): 68.388 statt 58.428 Folgen.
+
+Dazu kühlere Ziehung (`erzeuger.aiml`): Fertigkeit und Kampf T 0,7 /
+top_k 5 statt T 1,4 bzw. 1,6 / top_k 40. An den alten Gewichten (Lauf #43)
+hob das die Treffer auf das Ziel des Beutels von 68 auf 86 % (Fertigkeit)
+und von 15 auf 26 % (Kampf); es kamen weiter 249 von 253 und 136 von 166
+Klassen vor.
+
+**Ein Transformer mit Zusatzwörtern passt nur zu Code mit Zusatzwörtern**:
+datacreatures muss `folge.aiml` und `erzeuger.aiml` im selben Zug
+nachziehen, in dem ein solches Paket `latest` wird.
+
 ### Ziehung im Erzeuger (seit 14.12.2026)
 
 `prophecy/sources/erzeuger.aiml` (gleiche Datei in datacreatures) erzeugt
@@ -147,8 +182,10 @@ top_k je Aufgabe) und `abschnitt_max` (Budget je Abschnitt) überschreiben.
   Lehrerzwang auf echten Trainingsfolgen (Token und ganze Folgen richtig,
   Verlust), gezählt nur hinter dem Beutel.
 
-Gemessen wird die alte Ziehung (`alt`: T 1,2 / top_k 10, `<mat>` 6), die
-neue (`neu`) und für Entdeckungen zusätzlich T 1,0 / top_k 40 (`e_k40`).
+Gemessen wird die alte Ziehung (`alt`: Entdeckung T 1,2 / top_k 10,
+Fertigkeit T 1,4 und Kampf T 1,6 / top_k 40, `<mat>` 6), die neue (`neu`),
+für Entdeckungen zusätzlich T 1,0 / top_k 40 (`e_k40`) und für Fertigkeit
+und Kampf T 1,0 / top_k 10 (`z_t10`).
 Etwa 7.200 Erzeugungen. Die Kernzahlen stehen als Notizen am Lauf, die
 Tabellen in der Zusammenfassung und in `berichte/welt_messung.md`.
 

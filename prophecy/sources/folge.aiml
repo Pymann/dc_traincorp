@@ -27,6 +27,14 @@
       - [unbekannt,  i32, 0]
       - [prio,       list<string>]
       - [fund_code,  map<string:i32>]
+      # Zusatzwoerter: Beutelwoerter, die der Atlas nicht kennt.  Sie stehen
+      # HINTER den Atlas-Tokens (n_marken + n_atlas + i), damit keine
+      # vorhandene Token-Nummer sich verschiebt, und gelten nur, wenn
+      # `zusatz_an` gerufen wurde: der Transformer kennt sie, der Chance-Kopf
+      # mit seinem eigenen Encoder (gleiche Folge, alter Wortschatz) nicht.
+      - [zusatz,     list<string>]
+      - [zusatz_idx, map<string:i32>]
+      - [mit_zusatz, i32, 0, { access: public }]
     methods:
       - def:
           name: marke_zu
@@ -41,6 +49,31 @@
             - if: { condition: { eq: [{ call: [<.marken_idx.has, nam] }, 1] }, then: [{ return: }] }
             - call: [<.marken_idx.set, nam, <.marken.len]
             - call: [<.marken.push, nam]
+
+      # Die Gegnerart (hazard, boss) und Gegenstandsklassen aus
+      # combat_skill_metadata.yml stehen in jeder fuenften Zeile des
+      # Kampfkorpus, haben aber keinen Atlas-Eintrag: beim Kodieren fielen sie
+      # still weg, 18,7 % aller Kampf-Beutelwoerter, ausgerechnet die, die den
+      # Gegner nennen (Messung 14.12.2026).  Den Atlas zu erweitern hiesse, die
+      # Reihenfolge des Wortschatzes zu verschieben und alle Koepfe neu zu
+      # trainieren.  NUR anhaengen: die Nummern sind Teil der Gewichte.
+      - def:
+          name: zusatz_an
+          access: public
+          args: []
+          body:
+            - if: { condition: { eq: [<.mit_zusatz, 1] }, then: [{ return: }] }
+            - decl: [worte, list<string>, ["hazard", "boss", "greataxe", "buckler", "kite_shield", "tower_shield", "fang_blade", "orb", "ancient_orb", "core", "scepter", "relic", "totem", "herbalist_kit", "vine_staff", "branch"]]
+            - decl: [wdx, i32, 0]
+            - while:
+                condition: { lt: [wdx, worte.len] }
+                body:
+                  - decl: [wrt, string, { at: [worte, wdx] }]
+                  - call: [<.zusatz_idx.set, wrt, <.zusatz.len]
+                  - call: [<.zusatz.push, wrt]
+                  - set: [wdx, { "+": [wdx, 1] }]
+            - set: [<.mit_zusatz, 1]
+            - call: [log.info, "folge: ${<.zusatz.len} Zusatzwoerter hinter dem Atlas = ${{ call: [<.gesamt_tokens] }} Wortschatz"]
 
       - def:
           name: init
@@ -127,7 +160,9 @@
           args: []
           return: i32
           body:
-            - return: { "+": [<.n_marken, <.einbettung.n_tokens] }
+            - decl: [n_zus, i32, 0]
+            - if: { condition: { eq: [<.mit_zusatz, 1] }, then: [{ set: [n_zus, <.zusatz.len] }] }
+            - return: { "+": [{ "+": [<.n_marken, <.einbettung.n_tokens] }, n_zus] }
 
       - def:
           name: marke
@@ -203,6 +238,9 @@
             - if:
                 condition: { eq: [schl.len, 0] }
                 then:
+                  - if:
+                      condition: { "&&": [{ eq: [<.mit_zusatz, 1] }, { eq: [{ call: [<.zusatz_idx.has, wrt] }, 1] }] }
+                      then: [{ return: { "+": [{ "+": [<.n_marken, <.einbettung.n_tokens] }, { call: [<.zusatz_idx.get, wrt] }] } }]
                   - set: [<.unbekannt, { "+": [<.unbekannt, 1] }]
                   - return: -1
             - if: { condition: { eq: [{ call: [<.einbettung.vocab_index.has, schl] }, 0] }, then: [{ return: -1 }] }
@@ -222,7 +260,16 @@
                   - decl: [mrk, string, { at: [<.marken, tid] }]
                   - return: "${mrk}"
             - decl: [vidx, i32, { "-": [tid, <.n_marken] }]
-            - if: { condition: { ge: [vidx, <.einbettung.vocab.len] }, then: [{ return: "" }] }
+            - if:
+                condition: { ge: [vidx, <.einbettung.vocab.len] }
+                then:
+                  - decl: [zdx, i32, { "-": [vidx, <.einbettung.vocab.len] }]
+                  - if:
+                      condition: { "&&": [{ eq: [<.mit_zusatz, 1] }, { lt: [zdx, <.zusatz.len] }] }
+                      then:
+                        - decl: [zwt, string, { at: [<.zusatz, zdx] }]
+                        - return: "${zwt}"
+                  - return: ""
             - decl: [schl, string, { at: [<.einbettung.vocab, vidx] }]
             - decl: [teile, list<string>, { call: [schl.split, ":"] }]
             - if: { condition: { eq: [teile.len, 0] }, then: [{ return: schl }] }
