@@ -196,6 +196,45 @@ Lokal gemessen (4 Kerne, v2.0.0.19, 78.348 Folgen), Zeit für die ersten
 d=128 189 s (≈ 25 min). d=96 mit 14 Epochen passt in einen Job, d=128 mit
 12 nicht sicher.
 
+**Ergebnis (Läufe #46 bis #49, 14.12.2026).** #46: d=96, 14 Epochen,
+`lr_abfall` 0,85, voller Korpus, Paket `46-69483220e751` = `latest`
+(Verlust 1,93 → 0,69, 16 min je Epoche). #47: dasselbe mit
+`zurueckhalten`, gemessen in #48. #49: das alte Paket `44-dedfdef1cc8a` an
+denselben zurückgehaltenen Zeilen.
+
+An Trainingsbeuteln (wie bisher gemessen):
+
+| | #44 (d=64, Kampf 60 je Klasse) | #46 (d=96, Kampf 180) |
+|---|---|---|
+| Rezeptausgabe = Ziel | 62,7 % | **73,4 %** |
+| Fertigkeit = Ziel | 91,9 % | **94,5 %** |
+| Kampffertigkeit = Ziel | 63,6 % | 37,3 % |
+| Lehrerzwang Kampf (Token / ganze Folge) | 90,2 / 70,8 % | 79,6 / 38,8 % |
+| Entdeckung T 1,3: Rezepte bedienbar | 207 | 191 (Korpus 201) |
+
+An zurückgehaltenen Beuteln, die als Menge nicht im Training stehen:
+
+| | #44 | #47 (ohne die 10 % trainiert) | Obergrenze* |
+|---|---|---|---|
+| Rezept | 62,4 %¹ | **71,3 %** | 59 % |
+| Fertigkeit | 94,8 %¹ | 89,2 % | 79 % |
+| Kampf | 31,4 % | 29,9 % | **21 %** |
+
+¹ #44 hat diese Rezept- und Fertigkeitszeilen im Training gesehen (die
+Korpora waren dieselben); nur die Kampfzeilen sind für #44 neu, weil der
+Kampfkorpus neu gezogen wurde. \* Wie oft die häufigste Trainingsantwort zu
+einem Beutel, der auch im Training steht, das Ziel trifft.
+
+Lesart: **Der Kampf ist durch den Korpus begrenzt, nicht durch Modell oder
+Datenmenge.** Zu ein und demselben Kampfbeutel stehen im Korpus viele
+verschiedene Fertigkeiten; selbst die häufigste trifft nur 21 %. Die 64 %
+von #44 waren an Trainingsbeuteln gemessen und zum großen Teil auswendig
+gelernte Einzelziehungen; mit dreimal so vielen Ziehungen geht das nicht
+mehr, und an neuen Beuteln liegen beide Modelle bei 30 %. Mehr Kampf-Treue
+geht nur über einen Kampfbeutel, der die Fertigkeit stärker festlegt
+(`korpusgen/sources/fertig_korpus.aiml`, `kampf_zeile`). Rezepte gewinnen
+durch das größere Modell klar (+9 Punkte an neuen Beuteln).
+
 ### Ziehung im Erzeuger (seit 14.12.2026)
 
 `prophecy/sources/erzeuger.aiml` (gleiche Datei in datacreatures) erzeugt
