@@ -235,26 +235,37 @@ geht nur über einen Kampfbeutel, der die Fertigkeit stärker festlegt
 (`korpusgen/sources/fertig_korpus.aiml`, `kampf_zeile`). Rezepte gewinnen
 durch das größere Modell klar (+9 Punkte an neuen Beuteln).
 
-### Lehrende Gegnermarken (14.12.2026, Entscheidung Nikolai)
+### Kampf: Element, Waffe und Waffen-Tags entscheiden (14.12.2026)
 
-Jede Kampffertigkeit hat seitdem zwei **lehrende Gegnermarken**
-(`teach_enemy_tags` in `prophecy/data/skills/combat_skill_metadata.yml`),
-abgeleitet von `tools/lehrende_marken.py` aus Element, Kategorie,
-Spielweise und den Merkmalen der Fertigkeit (etwa `fleeing` für Fernkampf,
-`weak_to_blunt` für schwere Waffen, `pack_hunter` für Flächenangriffe).
-Bei gleichem Fundament und gleicher Waffe trägt keine zweite Fertigkeit
-dasselbe Paar. `korpusgen kampf` legt jede dieser Marken mit 80 % in den
-Beutel (mindestens eine), dazu mit 30 % eine beliebige der 47; vorher kamen
-ein bis zwei Marken zufällig aus allen 47. Die Tätigkeit fällt weg, das
-Spiel legt keine in den Kampfbeutel. Im Spiel kommen die Marken vom
-besiegten Gegner; datacreatures legt dazu jetzt auch die Gegnerart in den
-Beutel.
+Vorgabe Nikolai: welche Kampffertigkeit man lernt, hängt vom Element der
+Kreatur, von der benutzten Waffe und von den Tags dieser Waffe ab, vom
+Gegner nur wenig (löst die Regel vom 26.11. ab, nach der das Element nicht
+entscheiden sollte). `tools/lern_merkmale.py` schreibt dazu je Fertigkeit
+in `prophecy/data/skills/combat_skill_metadata.yml`:
+
+* `learn_elements`: ihre `element_tags`, sonst zwei Elemente aus Aspekt
+  (shock → air, ice → water, fire → fire, shadow/psychic/holy → aether) und
+  Kategorie.
+* `teach_weapon_tags`: zwei Tags aus `universal_tags.txt`/`item_only_tags.txt`,
+  thematisch aus der Spielweise (bleed_on_hit → jagged, stagger_chance →
+  heavy, critical_chance_bonus → precise …). Bei gleichem Element und gleicher
+  Waffe trägt keine zweite Fertigkeit dasselbe Paar, wo es sich vermeiden
+  lässt.
+
+`korpusgen kampf` baut den Beutel daraus: ein Lern-Element (90 %),
+Fundament, Waffe (95 %), jeder lehrende Waffen-Tag mit 80 % (mindestens
+einer) und mit 30 % ein beliebiger Waffen-Tag; der Gegner nur noch mit
+Art (50 %) und einer beliebigen Marke (40 %). Die Tätigkeit fällt weg, das
+Spiel legt keine in den Kampfbeutel. `prophecy/data/domains/kampf.txt` hat
+dafür `items:universal_tags` und `items:item_only_tags` angehängt.
+datacreatures legt im Spiel Element, Waffe und Tags der angelegten Waffe in
+den Beutel.
 
 Wie eindeutig der Beutel die Fertigkeit festlegt (10 % zurückgehalten,
 derselbe Schnitt wie `zurueckhalten`): häufigste Trainingsantwort zu einem
-gesehenen Beutel vorher 10,7 %, jetzt 79,7 %; ein einfacher
+gesehenen Beutel vorher 10,7 %, jetzt 87,7 %; ein einfacher
 Naive-Bayes-Zähler auf allen zurückgehaltenen Beuteln vorher 25,3 %, jetzt
-82,6 %.
+88,7 %.
 
 ### Ziehung im Erzeuger (seit 14.12.2026)
 

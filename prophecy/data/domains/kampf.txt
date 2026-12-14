@@ -43,3 +43,7 @@ enemies:combat
 enemies
 synthetic:hit_resolution_tokens
 items:craft_recipe_tags
+# 14.12.2026: Waffen-Tags (Element, Waffe und Waffen-Tags entscheiden, was
+# man lernt; tools/lern_merkmale.py).  Wieder nur angehaengt.
+items:universal_tags
+items:item_only_tags

@@ -90,6 +90,7 @@
       - [zie,        ptr<Zieher>, null]
       - [taetig,     list<string>]          # die sechs Grundtaetigkeiten
       - [gegner_marken, list<string>]       # prophecy/data/tags/enemies/combat.txt
+      - [waffen_marken, list<string>]       # universal_tags + item_only_tags
       - [zeilen,     list<string>, null, { access: public }]
       - [domaenen,   list<string>, null, { access: public }]
     methods:
@@ -102,6 +103,14 @@
             - call: [<.zie.start, saat]
             - set: [<.taetig, { call: [topf_lesen, "prophecy/data/names/actions/base_actions.txt"] }]
             - set: [<.gegner_marken, { call: [topf_lesen, "prophecy/data/tags/enemies/combat.txt"] }]
+            - set: [<.waffen_marken, { call: [topf_lesen, "prophecy/data/tags/items/universal_tags.txt"] }]
+            - decl: [nur_item, list<string>, { call: [topf_lesen, "prophecy/data/tags/items/item_only_tags.txt"] }]
+            - decl: [ndx, i32, 0]
+            - while:
+                condition: { lt: [ndx, nur_item.len] }
+                body:
+                  - call: [<.waffen_marken.push, { at: [nur_item, ndx] }]
+                  - set: [ndx, { "+": [ndx, 1] }]
             - call: [log.info, "korpusgen: ${<.taetig.len} Taetigkeiten, ${<.gegner_marken.len} Gegnermarken"]
 
       # Marken eines Feldes mit Wahrscheinlichkeit und Hoechstzahl in den
@@ -152,36 +161,46 @@
             # Kopf lernte, die Antwort an Woertern abzulesen, die er im Spiel
             # nie sieht (Grundlinie 49 % mit, 28 % ohne sie).  Unterscheiden
             # muessen Waffe, Gegner und schon gelernte Fertigkeiten.
+            # Was man lernt, haengt am Element der Kreatur, an der Waffe und an
+            # den Tags der Waffe; am Gegner nur wenig (Nikolai, 14.12.2026 --
+            # loest die Regel vom 26.11. ab, nach der das Element NICHT
+            # entscheiden sollte).  Die Merkmale stehen je Fertigkeit in den
+            # Metadaten (`learn_elements`, `teach_weapon_tags`,
+            # tools/lern_merkmale.py).  Im Spiel legt datacreatures
+            # (build_combat_tag_bag) Element, Waffe und Waffen-Tags genauso
+            # in den Beutel.
+            - decl: [elemente, list<string>, { call: [satz_liste, satz, "learn_elements"] }]
+            - if:
+                condition: { "&&": [{ gt: [elemente.len, 0] }, { eq: [{ call: [<.zie.muenze, 0.9] }, 1] }] }
+                then: [{ call: [beutel.push, { call: [<.zie.eines, elemente] }] }]
             - decl: [stuecke, list<string>, { call: [satz_liste, satz, "item_name_required"] }]
-            - call: [<.dazu, beutel, stuecke, 0.85, 1]
-            # KEIN Element der Fertigkeit und kein Aspekt daraus (Nikolai,
-            # 26.11.2026): das Element soll nicht entscheiden, WELCHE Fertigkeit
-            # ein Kampf lehrt -- es wirkt erst im Kampf auf die gelernte.
+            - call: [<.dazu, beutel, stuecke, 0.95, 1]
+            # Jeder lehrende Waffen-Tag mit 80 %, mindestens einer; dazu mit
+            # 30 % ein beliebiger: eine echte Waffe traegt auch Tags, die
+            # nichts lehren.
+            - decl: [wtags, list<string>, { call: [satz_liste, satz, "teach_weapon_tags"] }]
+            - decl: [vorher, i32, beutel.len]
+            - decl: [wdx, i32, 0]
+            - while:
+                condition: { lt: [wdx, wtags.len] }
+                body:
+                  - if: { condition: { eq: [{ call: [<.zie.muenze, 0.8] }, 1] }, then: [{ call: [beutel.push, { at: [wtags, wdx] }] }] }
+                  - set: [wdx, { "+": [wdx, 1] }]
+            - if:
+                condition: { "&&": [{ eq: [beutel.len, vorher] }, { gt: [wtags.len, 0] }] }
+                then: [{ call: [beutel.push, { call: [<.zie.eines, wtags] }] }]
+            - call: [<.dazu, beutel, <.waffen_marken, 0.3, 1]
             # ── Der Gegner, an dem man das lernt ──
             - decl: [kategorie, string, { call: [satz_feld, satz, "category"] }]
             - decl: [arten, list<string>, { call: [arten_fuer_kategorie, kategorie] }]
+            # Der Gegner wiegt weniger (14.12.2026): Art mit 50 % statt 80 %,
+            # eine seiner Marken mit 40 %, beides ohne Bezug zur Fertigkeit
+            # ausser der Art ueber die Kategorie.
             - if:
-                condition: { eq: [{ call: [<.zie.muenze, 0.8] }, 1] }
+                condition: { eq: [{ call: [<.zie.muenze, 0.5] }, 1] }
                 then: [{ call: [beutel.push, { call: [<.zie.eines, arten] }] }]
-            # Die Marken des Gegners, an dem man diese Fertigkeit lernt
-            # (`teach_enemy_tags`, tools/lehrende_marken.py; Entscheidung
-            # Nikolai 14.12.2026).  Bis dahin kamen hier ein bis zwei Marken
-            # zufaellig aus allen 47 -- zu einem Beutel passten dann so viele
-            # Fertigkeiten, dass selbst die haeufigste nur 21 % traf.  Jede
-            # lehrende Marke mit 80 %, mindestens eine, dazu mit 30 % eine
-            # beliebige: echte Gegner tragen auch Marken, die nichts lehren.
-            - decl: [lehrend, list<string>, { call: [satz_liste, satz, "teach_enemy_tags"] }]
-            - decl: [vorher, i32, beutel.len]
-            - decl: [ldx, i32, 0]
-            - while:
-                condition: { lt: [ldx, lehrend.len] }
-                body:
-                  - if: { condition: { eq: [{ call: [<.zie.muenze, 0.8] }, 1] }, then: [{ call: [beutel.push, { at: [lehrend, ldx] }] }] }
-                  - set: [ldx, { "+": [ldx, 1] }]
-            - if:
-                condition: { "&&": [{ eq: [beutel.len, vorher] }, { gt: [lehrend.len, 0] }] }
-                then: [{ call: [beutel.push, { call: [<.zie.eines, lehrend] }] }]
-            - call: [<.dazu, beutel, <.gegner_marken, 0.3, 1]
+            - call: [<.dazu, beutel, <.gegner_marken, 0.4, 1]
+
             - call: [<.geschwister_dazu, beutel, gruppe, satz.kennung, 0.35]
             - decl: [sauber, list<string>, { call: [nur_einmal, beutel] }]
             - decl: [gemischt, list<string>, { call: [<.zie.mischen, sauber] }]
