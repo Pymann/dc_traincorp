@@ -255,6 +255,9 @@ def auswerten(verz, github=False):
     zeilen_md.append(kollaps_zeile("Fundart (neu)", [e["art"] for e in wahl("neu", ENT) if e["gueltig"] == "1"]))
     zeilen_md.append(kollaps_zeile("Fundname (alt)", [e["name"] for e in wahl("alt", ENT) if e["gueltig"] == "1"]))
     zeilen_md.append(kollaps_zeile("Fundname (neu)", [e["name"] for e in wahl("neu", ENT) if e["gueltig"] == "1"]))
+    zeilen_md.append(kollaps_zeile("Ertrag-Stoff (alt)", [w for e in wahl("alt", ENT) if e["gueltig"] == "1" for w in e["ertrag"].split()[0::2]]))
+    zeilen_md.append(kollaps_zeile("Ertrag-Stoff (neu)", [w for e in wahl("neu", ENT) if e["gueltig"] == "1" for w in e["ertrag"].split()[0::2]]))
+    zeilen_md.append(kollaps_zeile("Ertrag-Stoff (Korpus)", [m for e in wahl("neu", ENT) for m in mengenliste(ent_ziel.get(e["beutel"], ["", "", "", "", ""])[4])]))
     zeilen_md.append(kollaps_zeile("Fertigkeit", [e["skill"] for e in wahl("alt", FRT) if e["gueltig"] == "1"]))
     zeilen_md.append(kollaps_zeile("Kampffertigkeit", [e["skill"] for e in wahl("alt", KPF) if e["gueltig"] == "1"]))
     zeilen_md.append("")
@@ -266,7 +269,7 @@ def auswerten(verz, github=False):
         tr = sum(1 for e in g if e[feld] == e["ziel"])
         zeilen_md.append(f"{name}: {len(gesehen & klassen)} von {len(klassen)} Klassen in {len(w)} Ziehungen, gültig {100 * len(g) / max(len(w), 1):.1f} %, Ziel des Beutels {100 * tr / max(len(g), 1):.1f} %.\n")
         notizen.append(f"{name}: {len(gesehen & klassen)}/{len(klassen)} Klassen, Ziel {100 * tr / max(len(g), 1):.1f} %")
-    zeilen_md.append("Feste Beutel (Einstellung neu, je Beutel gleiche Eingabe, viele Saaten):\n")
+    zeilen_md.append("## Feste Beutel (Einstellung neu, gleiche Eingabe, viele Saaten)\n")
     zeilen_md.append("| Aufgabe | Beutel | Ziehungen | gültig | verschieden | häufigstes |")
     zeilen_md.append("|---|---|---|---|---|---|")
     feld_je = {REZ: "out", ENT: "name", FRT: "skill", KPF: "skill"}
@@ -284,8 +287,20 @@ def auswerten(verz, github=False):
         f.write(text)
     print(text)
     if github:
-        for n in notizen:
-            print(f"::notice title=Welt-Messung::{n}")
+        # GitHub zeigt je Schritt hoechstens zehn Notizen: darum je Abschnitt
+        # EINE, mit Zeilenumbruechen (%0A) -- die Tabellen sind so auch ueber
+        # die API lesbar, ohne das Artefakt zu laden.
+        abschnitte, akt = [], None
+        for z in zeilen_md:
+            if z.startswith("## "):
+                akt = [z[3:].strip()]
+                abschnitte.append(akt)
+            elif akt is not None and z.strip():
+                akt.append(z.strip())
+        for ab in abschnitte[:9]:
+            text = "%0A".join(x.replace("%", "%25") for x in ab)
+            print(f"::notice title=Welt-Messung::{text}")
+        print("::notice title=Welt-Messung::Kurzfassung%0A" + "%0A".join(n.replace("%", "%25") for n in notizen))
 
 
 if __name__ == "__main__":
