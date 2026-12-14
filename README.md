@@ -267,6 +267,20 @@ gesehenen Beutel vorher 10,7 %, jetzt 87,7 %; ein einfacher
 Naive-Bayes-Zähler auf allen zurückgehaltenen Beuteln vorher 25,3 %, jetzt
 88,7 %.
 
+**Trainiert (Läufe #52 und #53, d=96, 14 Epochen, Paket `52-1a14d31780a1` =
+`latest`):**
+
+| Kampffertigkeit = Ziel des Beutels | vorher (#46/#47) | jetzt (#52/#53) |
+|---|---|---|
+| neue Beutel (zurückgehalten) | 29,9 % | **90,0 %** |
+| Trainingsbeutel | 37,3 % | **96,4 %** |
+| Lehrerzwang Kampf, ganze Folgen | 38,8 % | 95,8 % |
+| Kampfklassen erzeugt | 138 von 166 | 166 von 166, keine über 0,9 % |
+
+Rezepte, Fertigkeiten und Entdeckungen bleiben wie mit #46 (Rezepte an
+neuen Beuteln 71,5 %, Fertigkeiten 91,4 %, Entdeckung T 1,3: 206 Rezepte
+bedienbar).
+
 ### Ziehung im Erzeuger (seit 14.12.2026)
 
 `prophecy/sources/erzeuger.aiml` (gleiche Datei in datacreatures) erzeugt
