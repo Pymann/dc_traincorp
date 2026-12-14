@@ -48,19 +48,44 @@
             - return: 1
       - call: [log.info, "voll: ${n_folgen} Folgen, ${n_tok} Tokens, ${dat.zu_lang} wegen Laenge verworfen"]
 
+      # Modellgroesse fuer ein FRISCHES Training: DC_D_MODELL (Vorgabe 64),
+      # DC_SCHICHTEN (2), DC_FFN (4 x d).  Liegen schon Gewichte im Speicher,
+      # gilt deren Form (RezeptModell.form_aus_speicher) -- fuer eine andere
+      # Groesse `transformer_frisch` setzen.
+      - decl: [w_d, i32, 0]
+      - decl: [w_sch, i32, 0]
+      - decl: [w_ffn, i32, 0]
+      - if:
+          condition: { eq: [{ call: [umg_vor.has, "DC_D_MODELL"] }, 1] }
+          then:
+            - decl: [wd_txt, string, { call: [umg_vor.get, "DC_D_MODELL"] }]
+            - set: [w_d, { call: [wd_txt.parse_i32] }]
+      - if:
+          condition: { eq: [{ call: [umg_vor.has, "DC_SCHICHTEN"] }, 1] }
+          then:
+            - decl: [ws_txt, string, { call: [umg_vor.get, "DC_SCHICHTEN"] }]
+            - set: [w_sch, { call: [ws_txt.parse_i32] }]
+      - if:
+          condition: { eq: [{ call: [umg_vor.has, "DC_FFN"] }, 1] }
+          then:
+            - decl: [wf_txt, string, { call: [umg_vor.get, "DC_FFN"] }]
+            - set: [w_ffn, { call: [wf_txt.parse_i32] }]
+      - if: { condition: { "&&": [{ gt: [w_d, 0] }, { le: [w_ffn, 0] }] }, then: [{ set: [w_ffn, { "*": [w_d, 4] }] }] }
       - decl: [mdl, ptr<RezeptModell>, { new: RezeptModell }]
+      - call: [mdl.form, w_d, w_sch, w_ffn]
       - call: [mdl.init, n_wort]
       - decl: [wrf, ptr<Zufall>, { new: Zufall }]
 
       # Zwei Stellschrauben fuer die Kampf-Treue (14.12.2026: nur 15 % der
       # erzeugten Kampffertigkeiten passten zum Beutel).
-      # DC_KAMPF_MAL (Vorgabe 2): jede Kampffolge so oft je Epoche.  Der
-      # Kampfkorpus ist mit 9.960 Folgen der kleinste, und seine Ausgabe ist
-      # EIN Wort -- die anderen drei Aufgaben ueberstimmten ihn.
+      # DC_KAMPF_MAL: jede Kampffolge so oft je Epoche.  Der Kampfkorpus war
+      # mit 9.960 Folgen der kleinste (Lauf #44 lief mit 2).  Seit er 180
+      # statt 60 Beispiele je Fertigkeit hat (29.880 Folgen), ist die
+      # Vorgabe wieder 1.
       # DC_NUR_AUSGABE (Vorgabe 1): Verlust nur hinter dem Beutel.  Der Beutel
       # ist Eingabe in zufaelliger Reihenfolge; ihn vorherzusagen ist Rauschen
       # und kostete rund ein Drittel aller Zielstellen.
-      - decl: [kampf_mal, i32, 2]
+      - decl: [kampf_mal, i32, 1]
       - if:
           condition: { eq: [{ call: [umg_vor.has, "DC_KAMPF_MAL"] }, 1] }
           then:
@@ -109,6 +134,16 @@
       # 12 Epochen und 3e-4 sind die Vorgabe (der Stand, den der Server als
       # "voll-12ep" fuehrt).  `DC_EPOCHEN` und `DC_LR` setzen sie um -- wie
       # beim Rezept-Trainer und den Koepfen; leer oder <= 0 gilt nicht.
+      # DC_LR_ABFALL (Vorgabe 0,8): Faktor der Lernrate je Epoche.  Mit 0,8
+      # liegt sie nach 12 Epochen bei 3 % des Anfangs, weitere Epochen
+      # lernen kaum noch; fuer mehr Epochen langsamer abfallen lassen.
+      - decl: [abfall, f32, 0.8]
+      - if:
+          condition: { eq: [{ call: [umg_vor.has, "DC_LR_ABFALL"] }, 1] }
+          then:
+            - decl: [ab_txt, string, { call: [umg_vor.get, "DC_LR_ABFALL"] }]
+            - decl: [ab_zahl, f32, { call: [ab_txt.parse_f32] }]
+            - if: { condition: { "&&": [{ gt: [ab_zahl, 0.0] }, { le: [ab_zahl, 1.0] }] }, then: [{ set: [abfall, ab_zahl] }] }
       - decl: [lr_ziel, f32, 0.0003]
       - decl: [n_epochen, i32, 12]
       - decl: [umg, map<string:string>, { call: [sys.env] }]
@@ -124,7 +159,7 @@
             - decl: [l_txt, string, { call: [umg.get, "DC_LR"] }]
             - decl: [l_zahl, f32, { call: [l_txt.parse_f32] }]
             - if: { condition: { gt: [l_zahl, 0.0] }, then: [{ set: [lr_ziel, l_zahl] }] }
-      - call: [log.info, "voll: ${n_epochen} Epochen, lr ${lr_ziel}"]
+      - call: [log.info, "voll: ${n_epochen} Epochen, lr ${lr_ziel}, Abfall ${abfall} je Epoche"]
       - decl: [epoche, i32, 0]
       - while:
           condition: { lt: [epoche, n_epochen] }
@@ -135,7 +170,7 @@
             - while:
                 condition: { lt: [edx, epoche] }
                 body:
-                  - set: [lr_epoche, { "*": [lr_epoche, 0.8] }]
+                  - set: [lr_epoche, { "*": [lr_epoche, abfall] }]
                   - set: [edx, { "+": [edx, 1] }]
             - call: [wrf.setze, { cast: [{ "+": [epoche, 1] }, i64] }]
             - decl: [mdx, i32, { "-": [n_reihe, 1] }]

@@ -144,6 +144,7 @@
                   - call: [log.warn, "transformer '${<.speicher}': init ein zweites Mal — die Parameter stehen schon, uebersprungen"]
                   - return: 1
             - set: [<.n_wort, woerter]
+            - call: [<.form_aus_speicher]
             - decl: [dmd, i32, <.d_modell]
             # Eine Formabweichung an `emb` heisst: der Wortschatz hat sich
             # geaendert, und damit gehoert JEDES gespeicherte Gewicht zu einer
@@ -186,6 +187,49 @@
                   - set: [lix, { "+": [lix, 1] }]
             - call: [log.info, "transformer: Wortschatz ${woerter}, d=${dmd}, ${<.n_kopf} Koepfe, ${<.n_schicht} Schichten, Kontext ${<.n_ctx}, ${<.par.len} Parameter"]
             - return: 1
+
+      # Gewuenschte Form fuer ein Modell, das es im Speicher noch NICHT gibt
+      # (frisches Training).  Liegen schon Gewichte im Speicher, gilt deren
+      # Form (`init` liest sie aus `emb`, `l0_w1` und der Zahl der Schichten);
+      # so rechnet die Inferenz immer in der Groesse, in der trainiert wurde,
+      # ohne dass jemand Zahlen abgleichen muss.  0 laesst einen Wert stehen.
+      - def:
+          name: form
+          access: public
+          args: [[dmd, i32], [schichten, i32], [ffn, i32]]
+          body:
+            - if: { condition: { gt: [dmd, 0] }, then: [{ set: [<.d_modell, dmd] }] }
+            - if: { condition: { gt: [schichten, 0] }, then: [{ set: [<.n_schicht, schichten] }] }
+            - if: { condition: { gt: [ffn, 0] }, then: [{ set: [<.d_ffn, ffn] }] }
+
+      # Form der gespeicherten Gewichte uebernehmen (siehe `form`).
+      - def:
+          name: form_aus_speicher
+          args: []
+          body:
+            - decl: [emb_s, tensor, { call: [tensor.load, <.speicher, "emb"] }]
+            - if: { condition: { eq: [emb_s, null] }, then: [{ return: 0 }] }
+            - decl: [d_s, i32, { call: [emb_s.shape, 1] }]
+            - decl: [w1_s, tensor, { call: [tensor.load, <.speicher, "l0_w1"] }]
+            - if: { condition: { eq: [w1_s, null] }, then: [{ return: 0 }] }
+            - decl: [ffn_s, i32, { call: [w1_s.shape, 1] }]
+            - decl: [sch_s, i32, 0]
+            - decl: [weiter, i32, 1]
+            - while:
+                condition: { eq: [weiter, 1] }
+                body:
+                  - decl: [wq_s, tensor, { call: [tensor.load, <.speicher, "l${sch_s}_wq"] }]
+                  - if:
+                      condition: { eq: [wq_s, null] }
+                      then: [{ set: [weiter, 0] }]
+                      else: [{ set: [sch_s, { "+": [sch_s, 1] }] }]
+            - if: { condition: { eq: [sch_s, 0] }, then: [{ return: 0 }] }
+            - if:
+                condition: { "||": [{ neq: [d_s, <.d_modell] }, { "||": [{ neq: [sch_s, <.n_schicht] }, { neq: [ffn_s, <.d_ffn] }] }] }
+                then: [{ call: [log.info, "transformer '${<.speicher}': Form aus dem Speicher d=${d_s}, ${sch_s} Schichten, ffn ${ffn_s} (verlangt war d=${<.d_modell}, ${<.n_schicht}, ${<.d_ffn})"] }]
+            - set: [<.d_modell, d_s]
+            - set: [<.n_schicht, sch_s]
+            - set: [<.d_ffn, ffn_s]
 
       # Ein Block: Vornormierung, mehrkoepfige Aufmerksamkeit (fused, kausal),
       # Residuum, Vornormierung, gelu-Netz, Residuum.

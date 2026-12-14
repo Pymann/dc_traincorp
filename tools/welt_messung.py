@@ -31,10 +31,15 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ITEMS = os.path.join(ROOT, "itemgen/data/items_augmented.txt")
-DISC = os.path.join(ROOT, "discovergen/data/discoveries_augmented.txt")
-SKILL = os.path.join(ROOT, "data/skill_corpus.txt")
-COMBAT = os.path.join(ROOT, "data/combat_skill_corpus.txt")
+# Mit WELT_ZURUECK=<verz> (tools/zurueckhalten.py) kommen Beutel und Ziele aus
+# den zurueckgehaltenen Zeilen, die das Training nie gesehen hat; die Korpora
+# im Arbeitsverzeichnis sind dann die Trainingsmenge.
+ZURUECK = os.environ.get("WELT_ZURUECK", "")
+QUELLE = os.path.abspath(ZURUECK) if ZURUECK else ROOT
+ITEMS = os.path.join(QUELLE, "itemgen/data/items_augmented.txt")
+DISC = os.path.join(QUELLE, "discovergen/data/discoveries_augmented.txt")
+SKILL = os.path.join(QUELLE, "data/skill_corpus.txt")
+COMBAT = os.path.join(QUELLE, "data/combat_skill_corpus.txt")
 
 REZ, ENT, FRT, KPF = "<a:rezept>", "<a:entdeckung>", "<a:fertigkeit>", "<a:kampf>"
 
@@ -154,6 +159,55 @@ def kollaps_zeile(name, werte):
     return f"| {name} | {len(werte)} | {len(z)} | {100 * n_top / len(werte):.1f} % ({top}) | {entropie(z):.2f} |"
 
 
+def zurueck_abschnitt(erg, rezepte, zeilen_md, notizen):
+    """Treue auf zurueckgehaltenen Beuteln, getrennt nach: kommt derselbe
+    Beutel (als Menge) auch im Training vor, oder ist er neu?  Fuer gesehene
+    Beutel steht daneben, wie oft die haeufigste Trainingsantwort zu diesem
+    Beutel das Ziel trifft (mehr kann ein Modell dort nicht erwarten)."""
+    def menge(bag):
+        return frozenset(bag.split())
+
+    lern = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))
+    for t in zeilen(os.path.join(ROOT, "itemgen/data/items_augmented.txt"), "sample"):
+        lern[REZ][menge(t[1])][t[2]] += 1
+    for t in zeilen(os.path.join(ROOT, "discovergen/data/discoveries_augmented.txt"), "discover"):
+        lern[ENT][menge(t[1])][t[2]] += 1
+    for t in zeilen(os.path.join(ROOT, "data/skill_corpus.txt"), "sample"):
+        lern[FRT][menge(t[1])][t[3]] += 1
+    for t in zeilen(os.path.join(ROOT, "data/combat_skill_corpus.txt"), "combat"):
+        lern[KPF][menge(t[1])][t[2]] += 1
+    out_nach_rid = {rid: r["out"] for rid, r in rezepte.items()}
+
+    def trifft(aufgabe, e):
+        if aufgabe == REZ:
+            return e["out"].split()[:1] == [out_nach_rid.get(e["ziel"], "?")]
+        if aufgabe == ENT:
+            return e["art"] == e["ziel"]
+        return e["skill"] == e["ziel"]
+
+    zeilen_md.append("## Verallgemeinerung (zurückgehaltene Beutel, Einstellung neu)\n")
+    zeilen_md.append("| Aufgabe | Beutel | davon im Training gesehen | Ziel getroffen: gesehen | Obergrenze gesehen (Korpus-Mehrheit) | Ziel getroffen: neu |")
+    zeilen_md.append("|---|---|---|---|---|---|")
+    for name, aufgabe in (("Rezept", REZ), ("Entdeckung (Fundart)", ENT), ("Fertigkeit", FRT), ("Kampf", KPF)):
+        w = [e for e in erg if e["einstellung"] == "neu" and e["aufgabe"] == aufgabe
+             and not e.get("ziel", "").startswith("fest") and e["gueltig"] == "1"]
+        ges = [e for e in w if menge(e["beutel"]) in lern[aufgabe]]
+        neu = [e for e in w if menge(e["beutel"]) not in lern[aufgabe]]
+        tr_g = sum(1 for e in ges if trifft(aufgabe, e))
+        tr_n = sum(1 for e in neu if trifft(aufgabe, e))
+        ober = 0
+        for e in ges:
+            z = lern[aufgabe][menge(e["beutel"])]
+            if z.most_common(1)[0][0] == e["ziel"]:
+                ober += 1
+        p_g = f"{100 * tr_g / len(ges):.1f} %" if ges else "–"
+        p_o = f"{100 * ober / len(ges):.1f} %" if ges else "–"
+        p_n = f"{100 * tr_n / len(neu):.1f} %" if neu else "–"
+        zeilen_md.append(f"| {name} | {len(w)} | {len(ges)} | {p_g} | {p_o} | {p_n} ({len(neu)}) |")
+        notizen.append(f"Zurueck {name}: neu {p_n} von {len(neu)}, gesehen {p_g} von {len(ges)} (Obergrenze {p_o})")
+    zeilen_md.append("")
+
+
 def auswerten(verz, github=False):
     rezepte, samples, ent, frt, kpf = lade_korpora()
     auftr = {}
@@ -182,11 +236,14 @@ def auswerten(verz, github=False):
     zeilen_md = []
     notizen = []
     zeilen_md.append("# Welt-Messung\n")
+    if ZURUECK:
+        zeilen_md.append("Gemessen an **zurückgehaltenen** Zeilen (tools/zurueckhalten.py): das Training hat diese Folgen nie gesehen.\n")
+        zurueck_abschnitt(erg, rezepte, zeilen_md, notizen)
 
     # ── Lehrerzwang ──
     lehrer_pfad = os.path.join(verz, "welt_lehrer.tsv")
     if os.path.exists(lehrer_pfad):
-        zeilen_md.append("## Treue zu den Trainingsdaten (Lehrerzwang, nur hinter dem Beutel)\n")
+        zeilen_md.append("## Treue zu den Trainingsdaten (Lehrerzwang, nur hinter dem Beutel)\n" if not ZURUECK else "## Lehrerzwang auf zurückgehaltenen Folgen (nur hinter dem Beutel)\n")
         zeilen_md.append("| Aufgabe | Folgen | Token richtig | Folgen ganz richtig | Verlust |")
         zeilen_md.append("|---|---|---|---|---|")
         with open(lehrer_pfad, encoding="utf-8") as f:

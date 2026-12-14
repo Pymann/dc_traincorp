@@ -15,7 +15,7 @@ Konten, Inventare sind nicht enthalten und nicht nötig.
 | `itemgen/data/items_augmented.txt` | Rezepte + Eingabezeilen (259 Rezepte, 8.288 Samples, 32 je Rezept) |
 | `discovergen/data/discoveries_augmented.txt` | Fund- und Entdeckungsbeispiele (25.000) |
 | `data/skill_corpus.txt` | 253 Fertigkeiten × 60 Beispiele |
-| `data/combat_skill_corpus.txt` | 166 Kampffertigkeiten × 60 Beispiele |
+| `data/combat_skill_corpus.txt` | 166 Kampffertigkeiten × 180 Beispiele (bis 14.12.2026: 60) |
 | `data/combat.txt` | Handbestand + erzeugte Chance/Wucht-Beispiele |
 | `prophecy/data/` | Namen, Marken, Cluster, Domänen, Regellisten |
 | `prophecy/sources/` | Modell, Trainer, Köpfe, Inferenz |
@@ -136,7 +136,8 @@ nur in 15 % zum Beutel (Fertigkeiten 68 %). Drei Ursachen, drei Korrekturen:
   (`DC_NUR_AUSGABE`, Vorgabe 1; `0` = wie bisher). Der gemeldete Verlust ist
   damit nicht mehr mit älteren Läufen vergleichbar.
 * **Kampf war unterrepräsentiert.** Jede Kampffolge läuft zweimal je Epoche
-  (`DC_KAMPF_MAL`, Vorgabe 2): 68.388 statt 58.428 Folgen.
+  (`DC_KAMPF_MAL`, damals Vorgabe 2): 68.388 statt 58.428 Folgen. Seit der
+  Kampfkorpus dreimal so groß ist, ist die Vorgabe wieder 1 (siehe unten).
 
 Dazu kühlere Ziehung (`erzeuger.aiml`): Fertigkeit und Kampf T 0,7 /
 top_k 5 statt T 1,4 bzw. 1,6 / top_k 40. An den alten Gewichten (Lauf #43)
@@ -162,6 +163,38 @@ daher die Entdeckungsziehung T 1,3 (siehe unten).
 **Ein Transformer mit Zusatzwörtern passt nur zu Code mit Zusatzwörtern**:
 datacreatures muss `folge.aiml` und `erzeuger.aiml` im selben Zug
 nachziehen, in dem ein solches Paket `latest` wird.
+
+### Mehr Kampfdaten, größeres Modell, Zurückhalten (14.12.2026)
+
+Nach Lauf #44 traf das Modell auf Trainingsfolgen 99 % der Rezept- und 98 %
+der Fertigkeitstoken, war dort also gesättigt. Beim Kampf nicht: 90 % der
+Token, aber nur 71 % ganzer Folgen, aus 60 Beispielen je Klasse. Drei
+Änderungen und eine neue Messung:
+
+* **Kampfkorpus × 3.** `korpusgen kampf` zieht 180 statt 60 Beispiele je
+  Kampffertigkeit (`Erzeuger.kampf_je`), 29.880 Folgen, dieselben Regeln und
+  Saat. `DC_KAMPF_MAL` ist wieder 1; eine Epoche hat 78.348 Folgen.
+* **Modellgröße einstellbar.** Eingabe `modell` (`"d schichten"`, etwa
+  `"96 2"`, setzt `DC_D_MODELL`, `DC_SCHICHTEN`; ffn = 4 × d), wirksam nur
+  bei `transformer_frisch`. `RezeptModell.init` liest die Form aus den
+  gespeicherten Gewichten (`form_aus_speicher`): Training, Messung und
+  datacreatures rechnen damit immer in der Größe, in der trainiert wurde.
+* **Lernrate langsamer abfallen lassen.** Eingabe `lr_abfall`
+  (`DC_LR_ABFALL`, Vorgabe 0,8 je Epoche). Mit 0,8 liegt die Lernrate nach
+  zwölf Epochen bei 3 %; mehr Epochen lernen dann kaum noch.
+* **Zurückhalten.** Eingabe `zurueckhalten`: `tools/zurueckhalten.py` nimmt
+  aus jedem Korpus die Beispielzeilen mit SHA-1 ≡ 0 mod 10 (rund 10 %)
+  heraus, bevor irgendetwas trainiert. `6-messen` misst dann an genau diesen
+  Zeilen (Lehrerzwang über `DC_MESS_LEHRER_WURZEL`, Erzeugung über
+  `WELT_ZURUECK`) und trennt Beutel, die als Menge auch im Training stehen,
+  von wirklich neuen. Ein solcher Lauf lädt **nicht** nach kontor (das
+  Paket nähme die gekürzten Korpora mit) und hat eine eigene
+  Concurrency-Gruppe, läuft also neben einem normalen.
+
+Lokal gemessen (4 Kerne, v2.0.0.19, 78.348 Folgen), Zeit für die ersten
+10.000 Folgen: d=64 83 s (≈ 11 min je Epoche), d=96 131 s (≈ 17 min),
+d=128 189 s (≈ 25 min). d=96 mit 14 Epochen passt in einen Job, d=128 mit
+12 nicht sicher.
 
 ### Ziehung im Erzeuger (seit 14.12.2026)
 

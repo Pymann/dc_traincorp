@@ -20,6 +20,10 @@
     name: Erzeuger
     members:
       - [saat, i64, 42, { access: public }]
+      # Beispiele je Kampffertigkeit.  60 bis 14.12.2026; mit 166 Klassen war
+      # der Kampf der kleinste Korpus und das Modell traf nur 71 % ganzer
+      # Kampffolgen.  180 = dreimal so viele Ziehungen aus denselben Regeln.
+      - [kampf_je, i32, 180, { access: public }]
     methods:
       - def:
           name: kampf
@@ -29,11 +33,11 @@
           body:
             - decl: [bau, ptr<FertigkeitsKorpus>, { new: FertigkeitsKorpus }]
             - call: [bau.start, <.saat]
-            - decl: [zahl, i32, { call: [bau.kampf_bauen, 60] }]
+            - decl: [zahl, i32, { call: [bau.kampf_bauen, <.kampf_je] }]
             - if: { condition: { eq: [zahl, 0] }, then: [{ call: [log.error, "kampf: keine Metadaten"] }, { free: bau }, { return: 0 }] }
             - decl: [kopf, list<string>]
             - call: [kopf.push, "Kampf-Fertigkeiten: welche Fertigkeit ein Kampf lehrt."]
-            - call: [kopf.push, "Erzeugt von korpusgen (aiml, JIT) -- seed=${<.saat}, 60 Beispiele je Fertigkeit."]
+            - call: [kopf.push, "Erzeugt von korpusgen (aiml, JIT) -- seed=${<.saat}, ${<.kampf_je} Beispiele je Fertigkeit."]
             - call: [kopf.push, "Form: combat | <Eingabe> | <skill_id>"]
             - call: [kopf.push, "Die Eingabe traegt Taetigkeit, Fundament, Marken, Gegenstand, Element"]
             - call: [kopf.push, "UND den Gegner: seine Art und seine Marken (User-Wunsch 12.11.2026)."]

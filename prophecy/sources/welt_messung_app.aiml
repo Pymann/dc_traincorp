@@ -236,17 +236,26 @@
                   - call: [log.error, "welt: '${lehrer_pfad}' nicht schreibbar"]
                   - return: 1
             - call: [io.write, ldatei, "aufgabe\tfolgen\tpositionen\ttreffer\tganz\tverlust\n"]
+            # DC_MESS_LEHRER_WURZEL (z. B. "zurueck/"): Lehrerzwang auf den
+            # zurueckgehaltenen Folgen aus tools/zurueckhalten.py statt auf
+            # den Trainingsfolgen.
+            - decl: [umg_w, map<string:string>, { call: [sys.env] }]
+            - decl: [wurzel, string, ""]
+            - if:
+                condition: { eq: [{ call: [umg_w.has, "DC_MESS_LEHRER_WURZEL"] }, 1] }
+                then: [{ set: [wurzel, { call: [umg_w.get, "DC_MESS_LEHRER_WURZEL"] }] }]
+            - call: [log.info, "welt: Lehrerzwang auf '${wurzel}' + Korpuspfad"]
             - decl: [d_rez, ptr<Trainingsdaten>, { new: Trainingsdaten }]
-            - call: [d_rez.lade, erz.fge, "itemgen/data/items_augmented.txt", 0]
+            - call: [d_rez.lade, erz.fge, "${wurzel}itemgen/data/items_augmented.txt", 0]
             - call: [lehrer, erz, d_rez, "<a:rezept>", n_lehrer, ldatei]
             - decl: [d_ent, ptr<Trainingsdaten>, { new: Trainingsdaten }]
-            - call: [d_ent.lade, erz.fge, "discovergen/data/discoveries_augmented.txt", 1]
+            - call: [d_ent.lade, erz.fge, "${wurzel}discovergen/data/discoveries_augmented.txt", 1]
             - call: [lehrer, erz, d_ent, "<a:entdeckung>", n_lehrer, ldatei]
             - decl: [d_frt, ptr<Trainingsdaten>, { new: Trainingsdaten }]
-            - call: [d_frt.lade, erz.fge, "data/skill_corpus.txt", 2]
+            - call: [d_frt.lade, erz.fge, "${wurzel}data/skill_corpus.txt", 2]
             - call: [lehrer, erz, d_frt, "<a:fertigkeit>", n_lehrer, ldatei]
             - decl: [d_kpf, ptr<Trainingsdaten>, { new: Trainingsdaten }]
-            - call: [d_kpf.lade, erz.fge, "data/combat_skill_corpus.txt", 3]
+            - call: [d_kpf.lade, erz.fge, "${wurzel}data/combat_skill_corpus.txt", 3]
             - call: [lehrer, erz, d_kpf, "<a:kampf>", n_lehrer, ldatei]
             - call: [io.close, ldatei]
 

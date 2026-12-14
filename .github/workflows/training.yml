@@ -61,6 +61,16 @@ on:
         description: "Korpora vorher neu erzeugen (korpusgen alles)"
         type: boolean
         default: false
+      modell:
+        description: "Schritt 4, nur frisch: Modellgroesse als \"d schichten\", z. B. \"96 2\" (leer = 64 2; ffn = 4 x d)"
+        default: ""
+      lr_abfall:
+        description: "Schritt 4: Faktor der Lernrate je Epoche (DC_LR_ABFALL; leer = 0.8)"
+        default: ""
+      zurueckhalten:
+        description: "10 % jedes Korpus zurueckhalten und 6-messen daran messen (tools/zurueckhalten.py); laedt NICHT nach kontor"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -69,7 +79,9 @@ permissions:
 concurrency:
   # Zwei Laeufe auf derselben Datenbank wuerden sich die Gewichte
   # ueberschreiben.  Ein Lauf zur Zeit, und ein neuer bricht keinen alten ab.
-  group: training
+  # Ein Zurueckhalte-Lauf laedt nichts hoch und darf neben einem normalen
+  # laufen (jeder Lauf hat seine eigene aiondb auf seinem eigenen Runner).
+  group: training${{ inputs.zurueckhalten && '-zurueck' || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -311,6 +323,17 @@ jobs:
           ./rezept_probe 2>&1 | tee berichte/rezept_probe.log
 
       # ── Die Kette ────────────────────────────────────────────────────────
+      # Nach dem Neubau der Korpora und vor jedem Training: die
+      # zurueckgehaltenen Zeilen sieht keine App dieses Laufes.
+      - name: Korpora zurueckhalten
+        if: inputs.zurueckhalten
+        run: |
+          set -eu
+          python3 tools/zurueckhalten.py zurueck | tee berichte/zurueckhalten.log
+          echo "WELT_ZURUECK=zurueck" >> "$GITHUB_ENV"
+          echo "DC_MESS_LEHRER_WURZEL=zurueck/" >> "$GITHUB_ENV"
+          echo "DC_MESS_LEHRER_N=1000" >> "$GITHUB_ENV"
+
       - name: 1 Atlas und Wortschatz
         if: contains(format(' {0} ', inputs.schritte), ' 1-atlas ') || contains(format(' {0} ', inputs.schritte), ' alles ')
         run: |
@@ -379,8 +402,16 @@ jobs:
           IN_STAPEL: ${{ inputs.stapel }}
           IN_TRANSFORMER: ${{ inputs.transformer || 'voll' }}
           IN_FRISCH: ${{ inputs.transformer_frisch }}
+          IN_MODELL: ${{ inputs.modell }}
+          IN_ABFALL: ${{ inputs.lr_abfall }}
         run: |
           set -eu
+          if [ -n "$IN_MODELL" ]; then
+            read -r m_d m_s <<< "$IN_MODELL"
+            export DC_D_MODELL="$m_d" DC_SCHICHTEN="${m_s:-2}"
+            echo "Modell (nur frisch wirksam): d=$DC_D_MODELL, $DC_SCHICHTEN Schichten"
+          fi
+          if [ -n "$IN_ABFALL" ]; then export DC_LR_ABFALL="$IN_ABFALL"; fi
           if [ -n "$IN_LR" ]; then export DC_LR="$IN_LR"; fi
           if [ -n "$IN_STAPEL" ]; then export DC_STAPEL="$IN_STAPEL"; fi
           if [ "$IN_FRISCH" = "true" ]; then rm -fv aiondb/prophecy_transformer_weights.kvwal; fi
@@ -438,7 +469,7 @@ jobs:
       # Ein Lauf, der nur geprueft hat, hat keine Gewichte erzeugt -- der
       # laedt auch nichts hoch.
       - name: Modelle nach kontor
-        if: ${{ inputs.kontor && inputs.schritte != 'nur-pruefen' && inputs.schritte != '6-messen' }}
+        if: ${{ inputs.kontor && !inputs.zurueckhalten && inputs.schritte != 'nur-pruefen' && inputs.schritte != '6-messen' }}
         env:
           KONTOR_URL: ${{ secrets.KONTOR_URL }}
           KONTOR_TOKEN: ${{ secrets.KONTOR_TOKEN }}
