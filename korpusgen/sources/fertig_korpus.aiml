@@ -141,7 +141,9 @@
           return: string
           body:
             - decl: [beutel, list<string>]
-            - call: [beutel.push, { call: [<.zie.eines, <.taetig] }]
+            # Keine Taetigkeit mehr (14.12.2026): das Spiel legt in den
+            # Kampfbeutel keine (datacreatures, build_combat_tag_bag), sie war
+            # nur Rauschen.
             - decl: [fundament, string, { call: [satz_feld, satz, "foundation"] }]
             - if: { condition: { gt: [fundament.len, 0] }, then: [{ call: [beutel.push, fundament] }] }
             # KEINE `skill_tags` der Ziel-Fertigkeit (26.11.2026).  Sie werden im
@@ -161,7 +163,25 @@
             - if:
                 condition: { eq: [{ call: [<.zie.muenze, 0.8] }, 1] }
                 then: [{ call: [beutel.push, { call: [<.zie.eines, arten] }] }]
-            - call: [<.dazu, beutel, <.gegner_marken, 0.75, 2]
+            # Die Marken des Gegners, an dem man diese Fertigkeit lernt
+            # (`teach_enemy_tags`, tools/lehrende_marken.py; Entscheidung
+            # Nikolai 14.12.2026).  Bis dahin kamen hier ein bis zwei Marken
+            # zufaellig aus allen 47 -- zu einem Beutel passten dann so viele
+            # Fertigkeiten, dass selbst die haeufigste nur 21 % traf.  Jede
+            # lehrende Marke mit 80 %, mindestens eine, dazu mit 30 % eine
+            # beliebige: echte Gegner tragen auch Marken, die nichts lehren.
+            - decl: [lehrend, list<string>, { call: [satz_liste, satz, "teach_enemy_tags"] }]
+            - decl: [vorher, i32, beutel.len]
+            - decl: [ldx, i32, 0]
+            - while:
+                condition: { lt: [ldx, lehrend.len] }
+                body:
+                  - if: { condition: { eq: [{ call: [<.zie.muenze, 0.8] }, 1] }, then: [{ call: [beutel.push, { at: [lehrend, ldx] }] }] }
+                  - set: [ldx, { "+": [ldx, 1] }]
+            - if:
+                condition: { "&&": [{ eq: [beutel.len, vorher] }, { gt: [lehrend.len, 0] }] }
+                then: [{ call: [beutel.push, { call: [<.zie.eines, lehrend] }] }]
+            - call: [<.dazu, beutel, <.gegner_marken, 0.3, 1]
             - call: [<.geschwister_dazu, beutel, gruppe, satz.kennung, 0.35]
             - decl: [sauber, list<string>, { call: [nur_einmal, beutel] }]
             - decl: [gemischt, list<string>, { call: [<.zie.mischen, sauber] }]

@@ -235,6 +235,27 @@ geht nur über einen Kampfbeutel, der die Fertigkeit stärker festlegt
 (`korpusgen/sources/fertig_korpus.aiml`, `kampf_zeile`). Rezepte gewinnen
 durch das größere Modell klar (+9 Punkte an neuen Beuteln).
 
+### Lehrende Gegnermarken (14.12.2026, Entscheidung Nikolai)
+
+Jede Kampffertigkeit hat seitdem zwei **lehrende Gegnermarken**
+(`teach_enemy_tags` in `prophecy/data/skills/combat_skill_metadata.yml`),
+abgeleitet von `tools/lehrende_marken.py` aus Element, Kategorie,
+Spielweise und den Merkmalen der Fertigkeit (etwa `fleeing` für Fernkampf,
+`weak_to_blunt` für schwere Waffen, `pack_hunter` für Flächenangriffe).
+Bei gleichem Fundament und gleicher Waffe trägt keine zweite Fertigkeit
+dasselbe Paar. `korpusgen kampf` legt jede dieser Marken mit 80 % in den
+Beutel (mindestens eine), dazu mit 30 % eine beliebige der 47; vorher kamen
+ein bis zwei Marken zufällig aus allen 47. Die Tätigkeit fällt weg, das
+Spiel legt keine in den Kampfbeutel. Im Spiel kommen die Marken vom
+besiegten Gegner; datacreatures legt dazu jetzt auch die Gegnerart in den
+Beutel.
+
+Wie eindeutig der Beutel die Fertigkeit festlegt (10 % zurückgehalten,
+derselbe Schnitt wie `zurueckhalten`): häufigste Trainingsantwort zu einem
+gesehenen Beutel vorher 10,7 %, jetzt 79,7 %; ein einfacher
+Naive-Bayes-Zähler auf allen zurückgehaltenen Beuteln vorher 25,3 %, jetzt
+82,6 %.
+
 ### Ziehung im Erzeuger (seit 14.12.2026)
 
 `prophecy/sources/erzeuger.aiml` (gleiche Datei in datacreatures) erzeugt
