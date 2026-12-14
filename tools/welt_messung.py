@@ -129,7 +129,8 @@ def auftrag(pfad, klein=False):
             zeile(einst, KPF, t[1], 4000 + i, t[2])
     # Feste Beutel, viele Saaten: kollabiert ein Beutel auf ein Ergebnis?
     fest = {
-        REZ: [samples[r][0] for r in jede_n(rez_ids, 4)],
+        # Nur Rezepte mit Beispielzeilen: zurueckgehalten hat nicht jedes eine.
+        REZ: [samples[r][0] for r in jede_n([r for r in rez_ids if samples[r]], 4)],
         ENT: [t[1] for t in jede_n(ent, 4)],
         FRT: [t[1] for t in jede_n(frt, 4)],
         KPF: [t[1] for t in jede_n(kpf, 4)],
